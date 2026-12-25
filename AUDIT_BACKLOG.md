@@ -287,8 +287,16 @@ enforces. Only the server-version entry was fixed in this phase.
   `examples/layouts-and-slots`'s `Columns.vue` and `Column.vue` need this;
   `examples/nuxt-ssr`'s `Container.vue` already carried it, undocumented,
   since Phase 6. Nothing in the docs said this convention existed until the
-  Slots guide and this example made it unavoidable to notice. _Status: open.
-  Labels: pre-beta._
+  Slots guide and this example made it unavoidable to notice.
+  The wrapper CSS only covers layout every child shares. A size one child
+  sets for itself (`flex`, `width`, `grid-column`) lands inside its
+  `.gissen-node`, not on the flex or grid item, so in the editor children of
+  flex and grid containers do not control their own size. Found in the
+  Phase 8 review: `layouts-and-slots` had a per-column `width` field that
+  worked in `GissenRender` and did nothing in the editor; the field was
+  removed and the Slots guide states the limitation. Beta must not ship with
+  this limitation. How to fix it is decided in the API hardening brief.
+  _Status: open. Labels: pre-beta._
 
 ## Surfaced during Phase 8, continued (playground and landing)
 
@@ -321,9 +329,35 @@ enforces. Only the server-version entry was fixed in this phase.
   real minimums, taken from the tools rather than from memory: the Quickstart
   needs Node 22.12 or newer (Vite 8 and create-vite: `^20.19.0 || >=22.12.0`,
   with the 20 line dropped because it is out of support), and the Nuxt page needs
-  22.22 or newer, or 24.15 or newer (Nuxt 4.6: `^22.22.3 || ^24.15.0`). CI runs the
+  22.22.3 or newer, or 24.15 or newer (Nuxt 4.6:
+  `^22.22.3 || ^24.15.0 || >=26.0.0`). CI runs the
   workspace on 22 and the consumer checks on 22 and 24. The docs being stricter than
   the metadata is deliberate for now. Add `engines` to the published packages, and
   raise the root's, as a package-metadata change in the hardening batch before the
   beta. `release.yml` still sets up Node 20 and is left alone until then: release
   pipeline changes need their own approval. _Status: open. Labels: pre-beta._
+
+## Surfaced in the Phase 8 review
+
+- **Nuxt 4's `useFetch` hands the editor a shallow document.** Since Nuxt 4,
+  `useFetch` and `useAsyncData` return a `shallowRef` unless called with
+  `deep: true`. `examples/nuxt-ssr`'s editor page bound that ref straight to
+  `v-model:data`, so the panel showed an edit and the canvas did not (checked
+  in a browser: the Hero title changed in the panel, the canvas kept the old
+  one). The only signal was the dev-mode `console.warn` from M-2, printed in
+  the server log, not in the browser. Fixed in the example and called out on
+  the Nuxt page. The library side is M-2: the editor depends on deep
+  reactivity, and the most common Nuxt data path does not provide it. Decide
+  in the hardening batch whether the editor should accept a shallow ref
+  (copy into its own deep state, emit replacements) or fail loudly.
+  _Status: open. Labels: pre-beta._
+- **`validateData` copies and strips the top two levels only.** It returns
+  zod's parsed copy: unknown keys are dropped on the document, on `root` and
+  on each node in `content`, but slot children live under
+  `props.catchall(z.unknown())`, so nested nodes come back as the caller's
+  own objects with their extra keys. The editor also ignores the return value
+  (`GissenEditor.vue` validates `modelData.value` and keeps the original), so
+  a top-level node's extra key survives in the editor and not in a validated
+  copy. Documented as it is on the API page. Decide one rule (strip at every
+  depth, or reject unknown node keys) in the hardening batch.
+  _Status: open. Labels: pre-beta._
