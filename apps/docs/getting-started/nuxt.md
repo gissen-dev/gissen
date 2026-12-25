@@ -4,7 +4,7 @@
 
 Gissen works in a Nuxt 4 app without a module. You import the components yourself. The code on this page comes from an example app that is built and type-checked in CI.
 
-Nuxt 4 itself needs Node 22.22 or newer, or Node 24.15 or newer.
+Nuxt 4 itself needs Node 22.22.3 or newer, or Node 24.15 or newer.
 
 ## Install
 
@@ -12,23 +12,13 @@ Nuxt 4 itself needs Node 22.22 or newer, or Node 24.15 or newer.
 npm install gissen
 ```
 
-## Schema and config
+## Config
 
-Put the field schema in its own module: `fields`, `defaultProps` and slot `allow` lists for every component type, with no `render`.
+Write `gissen.config.ts` the same way as in any Vue app, with your components from `components/`.
 
-<<< @/../../examples/nuxt-ssr/schema.ts [schema.ts]
+<<< @/snippets/getting-started/nuxt/gissen.config.ts [gissen.config.ts]
 
-The client config attaches your real Vue components to that schema.
-
-<<< @/../../examples/nuxt-ssr/gissen.config.ts [gissen.config.ts]
-
-Your components live next to it, in `components/`.
-
-### Why the split
-
-`gissen.config.ts` imports `.vue` files for `render`. A Nitro server route that imports it, directly or indirectly, fails to build: Nitro bundles `server/` through its own Rollup pipeline, which has no Vue plugin, so every `.vue` import in that graph fails to parse. The config format conflates field schema (needed anywhere, including on the server) with render components (needed only in a Vue-aware bundler), and this example works around that by keeping the schema in its own render-free module and giving it a no-op `render` of its own, used only by server code that needs to call `validateData`.
-
-This is a workaround, not a pattern to copy into every app. It's needed here because a server route validates a write. If you only read and render, you likely never import your config on the server at all outside a Vue/Nitro page (`GissenRender` itself runs fine on the server, since Nuxt's own Vite SSR build, unlike Nitro's API-route bundling, does have a Vue plugin).
+This is all you need for the editor and for server-rendered pages. The example app splits its config in two, because one of its server routes validates a write. See [Validating on the server](#validating-on-the-server).
 
 ## Load the editor styles
 
@@ -36,19 +26,11 @@ Import `gissen/style.css` once, in `app.vue`.
 
 <<< @/../../examples/nuxt-ssr/app.vue [app.vue]
 
-## Storage
-
-A server route reads and writes the saved page. This one keeps it in memory (resets on every restart); point `nitro.storage` at a real driver for anything that needs to survive one.
-
-<<< @/../../examples/nuxt-ssr/server/api/page.get.ts [server/api/page.get.ts]
-
-<<< @/../../examples/nuxt-ssr/server/api/page.put.ts [server/api/page.put.ts]
-
-The write validates against `schema.ts` before it touches storage, so a malformed document never reaches disk. In a real app, put authentication in front of this route: anyone who can reach it can overwrite the page.
-
 ## An editor page
 
 <<< @/../../examples/nuxt-ssr/pages/index.vue [pages/index.vue]
+
+Pass `deep: true` to `useFetch`. In Nuxt 4 it returns a shallow ref by default, and the editor needs a deeply reactive document. With a shallow one, the panel shows your edits and the canvas does not.
 
 `GissenEditor` renders on the server too, so you do not need `<ClientOnly>`. Wrapping it in `<ClientOnly>` is fine if you want editing to stay in the browser.
 
@@ -60,16 +42,48 @@ The write validates against `schema.ts` before it touches storage, so a malforme
 - The page runs on the server. The HTML it sends already contains your components, and the client hydrates it without mismatches.
 - It fetches the same saved page the editor writes, so an edit shows up here on the next load.
 
+## Storage
+
+A server route reads and writes the saved page. This one keeps it in memory (resets on every restart); point `nitro.storage` at a real driver for anything that needs to survive one.
+
+<<< @/../../examples/nuxt-ssr/server/api/page.get.ts [server/api/page.get.ts]
+
+In a real app, put authentication in front of the write route: anyone who can reach it can overwrite the page.
+
+### Validating on the server
+
+You only need this section if a server route calls `validateData`.
+
+A Nitro server route cannot import `gissen.config.ts`. Nitro bundles `server/` through its own Rollup pipeline, which has no Vue plugin, so every `.vue` import in that graph fails to build. Pages are not affected: Nuxt builds them with Vite, which has one.
+
+The example works around this. It keeps `fields`, `defaultProps` and slot `allow` lists in `schema.ts`, with no `.vue` imports. Its default export is the same config with a no-op `render`, for server code only.
+
+<<< @/../../examples/nuxt-ssr/schema.ts [schema.ts]
+
+`gissen.config.ts` attaches the real components to that schema.
+
+<<< @/../../examples/nuxt-ssr/gissen.config.ts [gissen.config.ts]
+
+The write route validates against `schema.ts` before it touches storage, so a malformed document never reaches it.
+
+<<< @/../../examples/nuxt-ssr/server/api/page.put.ts [server/api/page.put.ts]
+
+This is a workaround for a gap in the config format, which puts field schema and render components in one object. It is not a pattern to copy into apps that do not need it.
+
 ## Check it
+
+In the example app, build and start the server, save a page with a Hero, then fetch the server-rendered page:
 
 ```sh
 npm run build
 node .output/server/index.mjs &
-curl -X PUT localhost:3000/api/page -H 'content-type: application/json' -d '{"version":1,"root":{"props":{}},"content":[]}'
-curl localhost:3000/render
+until curl -s localhost:3000 >/dev/null; do sleep 0.2; done
+curl -s -w '\n' -X PUT localhost:3000/api/page -H 'content-type: application/json' -d '{"version":1,"root":{"props":{}},"content":[{"type":"Hero","props":{"id":"hero-1","title":"Saved from curl"}}]}'
+curl -s localhost:3000/render | grep -o '<h1[^>]*>Saved from curl</h1>'
+kill %1
 ```
 
-The response body contains your components' HTML, built from whatever you just saved.
+The last `curl` prints the Hero's heading: the HTML the server sent already contains the page you saved.
 
 ## Notes
 

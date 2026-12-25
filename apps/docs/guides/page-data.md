@@ -21,10 +21,10 @@ The editor edits a `GissenData` document. That document is plain JSON. Gissen do
 
 <<< @/snippets/guides/page-data/Editor.vue [Editor.vue]
 
-- Use `ref()`. The canvas relies on deep reactivity, so `shallowRef`, `markRaw` and plain objects are not supported.
+- Use `ref()`. The canvas relies on deep reactivity, so `shallowRef`, `markRaw` and plain objects are not supported. Nuxt 4's `useFetch` returns a shallow ref unless you pass `deep: true`.
 - `update:data` fires after every change, including undo and redo. Save from there.
 - Typing in a field produces many events. Debounce the save in your own code if your storage needs it.
-- The editor validates `data` when it mounts. Invalid data throws a `GissenValidationError`. That is why the example waits for the saved page before it shows the editor.
+- The editor validates `data` once, when it is created. Invalid data throws a `GissenValidationError`. A document you assign later is not validated, so the example validates the saved page itself before it assigns it.
 
 ## Storage is your job
 
