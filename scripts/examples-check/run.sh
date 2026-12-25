@@ -4,27 +4,33 @@
 # the repo (so nothing hoists from the monorepo's own node_modules), with
 # its own package-lock.json.
 #
-#   --tarball  (default) swaps `gissen` (and `gissen-mcp`, for mcp-agent) for
-#              a tarball packed from this tree before installing. Use it on
-#              pull requests: it checks that an example still builds against
-#              the code in the same change, even before a release.
-#   --npm      installs straight from the example's committed
-#              package-lock.json (`npm ci`) — what a real clone gets today.
-#              Run it on a schedule: it catches the world changing (a new
-#              Nuxt/Vite major, a broken release) without a commit here.
+#   --tarball  (default) keeps the committed package-lock.json and swaps only
+#              `gissen` (and `gissen-mcp`, for mcp-agent) for tarballs packed
+#              from this tree. Use it on pull requests: it checks the code in
+#              the change together with the example's locked dependencies, so a
+#              third-party release cannot turn a pull request red.
+#   --npm      `npm ci` from the committed package-lock.json: exactly what a
+#              clone gets today. Catches a new Node version or a registry
+#              problem, nothing else, because every version is locked.
+#   --fresh    deletes the lockfile and resolves every range again. Catches the
+#              world changing without a commit here (a new Vite or Nuxt release
+#              inside the declared ranges). Run it on a schedule.
 #
-# Usage: bash scripts/examples-check/run.sh <example-name> [--tarball|--npm]
+# For mcp-agent, every mode also runs mcp-agent-live.mjs: three edits through
+# gissen-mcp must each reach the running page without a reload.
+#
+# Usage: bash scripts/examples-check/run.sh <example-name> [--tarball|--npm|--fresh]
 #        KEEP=1 bash scripts/examples-check/run.sh vite-basic --npm
 set -euo pipefail
 
 EXAMPLE="${1:-}"
 MODE="${2:---tarball}"
 if [[ -z "$EXAMPLE" ]]; then
-  echo "Usage: $0 <example-name> [--tarball|--npm]" >&2
+  echo "Usage: $0 <example-name> [--tarball|--npm|--fresh]" >&2
   exit 2
 fi
-if [[ "$MODE" != "--tarball" && "$MODE" != "--npm" ]]; then
-  echo "Usage: $0 <example-name> [--tarball|--npm]" >&2
+if [[ "$MODE" != "--tarball" && "$MODE" != "--npm" && "$MODE" != "--fresh" ]]; then
+  echo "Usage: $0 <example-name> [--tarball|--npm|--fresh]" >&2
   exit 2
 fi
 
@@ -81,8 +87,13 @@ if [[ "$MODE" == "--tarball" ]]; then
     if (pkg.devDependencies?.["gissen-mcp"]) pkg.devDependencies["gissen-mcp"] = `file:${mcpTarball}`
     fs.writeFileSync("package.json", `${JSON.stringify(pkg, null, 2)}\n`)
   ' "$GISSEN_TARBALL" "$MCP_TARBALL"
+  # The lockfile stays: npm re-resolves only the two packages whose spec
+  # changed above and keeps every other dependency at its locked version.
+  echo "==> npm install (tarballs over the committed lockfile)"
+  npm install
+elif [[ "$MODE" == "--fresh" ]]; then
   rm -f package-lock.json
-  echo "==> npm install (tarball)"
+  echo "==> npm install (no lockfile: every range resolved again)"
   npm install
 else
   echo "==> npm ci (committed package-lock.json)"
@@ -98,31 +109,8 @@ else
 fi
 
 if [[ "$EXAMPLE" == "mcp-agent" ]]; then
-  echo "==> gissen-mcp loads this example's config standalone and answers tools/list"
-  cp page.json "$SCRATCH/page.copy.json"
-  MCP_BIN="$WORK/node_modules/gissen-mcp/dist/cli.js"
-  INIT_REQUEST='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"examples-check","version":"0.0.0"}}}'
-  TOOLS_REQUEST='{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
-  ADD_REQUEST='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_component","arguments":{"type":"TextBlock"}}}'
-  RPC_OUTPUT="$( { printf '%s\n%s\n%s\n' "$INIT_REQUEST" "$TOOLS_REQUEST" "$ADD_REQUEST"; sleep 1; } | node "$MCP_BIN" --config gissen.config.ts --data "$SCRATCH/page.copy.json" 2>/dev/null )"
-
-  node -e '
-    const lines = process.argv[1].split("\n").filter(Boolean).map(l => JSON.parse(l))
-    const toolsResponse = lines.find(l => l.id === 2)
-    const names = (toolsResponse?.result?.tools ?? []).map(t => t.name).sort()
-    const expected = ["add_component", "delete_component", "move_component", "read_page", "update_component"].sort()
-    if (JSON.stringify(names) !== JSON.stringify(expected)) {
-      console.error("FAIL: tools/list returned " + JSON.stringify(names))
-      process.exit(1)
-    }
-    const addResponse = lines.find(l => l.id === 3)
-    const text = addResponse?.result?.content?.[0]?.text ?? ""
-    if (!text.includes("Added a \"TextBlock\"")) {
-      console.error("FAIL: add_component did not report success: " + text)
-      process.exit(1)
-    }
-  ' "$RPC_OUTPUT"
-  echo "    OK: tools/list has all five tools, add_component wrote the copy"
+  echo "==> live check: agent edits through gissen-mcp reach the running page"
+  node "$REPO_ROOT/scripts/examples-check/mcp-agent-live.mjs" "$WORK"
 fi
 
 echo "OK: $EXAMPLE builds as a standalone consumer install ($MODE)"

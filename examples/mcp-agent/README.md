@@ -20,6 +20,8 @@ Both views read [`page.json`](./page.json), the plain JSON a real app would keep
 
 The editor does not write back to `page.json`. Changes made on the canvas live in memory only. When the file changes, the editor switches to the new version and starts a fresh undo history.
 
+gissen-mcp only ever writes a valid page. If you edit `page.json` by hand and the result does not match the config, or is not valid JSON at all, the page keeps showing the last valid version and the problem is reported in the browser console or the terminal. Fix the file and the page picks it up.
+
 ## The live agent demo
 
 Because `page.json` is a file and Vite watches it, an agent holding `gissen-mcp` can edit this page while you watch it in the browser. Point an MCP client at this example, using absolute paths for your clone.

@@ -78,11 +78,14 @@ jobs:
       - name: Run the quickstart against this commit (Node ${{ matrix.node }})
         run: bash scripts/quickstart-check/run.sh --tarball
 
-  # Builds each examples/* app outside the workspace, against tarballs packed
-  # from this commit — the same "does the doc/example agree with the code in
-  # this change" check as `quickstart`, for the examples. Each app installs
-  # and builds independently (locked decision 2); the same script runs
-  # against npm every week, see consumer-weekly.yml.
+  # Builds each examples/* app outside the workspace, with its own committed
+  # lockfile and only gissen and gissen-mcp swapped for tarballs packed from
+  # this commit. The same "does the example agree with the code in this
+  # change" check as `quickstart`, for the examples; the lockfile keeps a
+  # third-party release from turning a pull request red. For mcp-agent it also
+  # checks that agent edits reach the running page in headless Chrome. The
+  # same script runs against npm every week, locked and fresh, see
+  # consumer-weekly.yml.
   examples:
     runs-on: ubuntu-latest
     strategy:

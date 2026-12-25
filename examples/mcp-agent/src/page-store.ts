@@ -1,4 +1,5 @@
 import type { GissenData } from 'gissen/render'
+import type { Ref } from 'vue'
 import { GissenValidationError, validateData } from 'gissen'
 import { ref } from 'vue'
 import config from '../gissen.config'
@@ -7,9 +8,9 @@ import rawPage from '../page.json'
 const emptyPage: GissenData = { version: 1, root: { props: {} }, content: [] }
 
 /**
- * Validates, but never throws: an in-progress or stale edit to page.json
- * (from gissen-mcp, or from a hand edit) must not crash the page or Vite's
- * HMR overlay. Logs and falls back to the last-known-good value instead.
+ * Validates, but never throws: a page.json that no longer matches the config
+ * (a hand edit, say) must not blank the page or crash Vite's HMR overlay. It
+ * logs the problem and keeps showing `fallback`, the last valid version.
  */
 function toGissenData(raw: unknown, fallback: GissenData): GissenData {
   try {
@@ -24,22 +25,21 @@ function toGissenData(raw: unknown, fallback: GissenData): GissenData {
   }
 }
 
-/** The single source the app renders from. */
-export const data = ref<GissenData>(toGissenData(rawPage, emptyPage))
+// gissen-mcp rewrites page.json on every successful tool call. Vite then
+// re-runs this module (it accepts its own updates below) instead of reloading
+// the page. Every re-run is a new instance of the module, but App.vue keeps
+// the `data` it imported first, so each new instance must update that one ref
+// rather than create its own. `import.meta.hot.data` survives the re-runs and
+// is where the first instance leaves it.
+const firstRef: Ref<GissenData> | undefined = import.meta.hot?.data.page
 
-/**
- * Self-accepting HMR: gissen-mcp rewrites page.json atomically on every
- * successful tool call. That invalidates this module's import of it, and
- * because this module claims the update with `accept`, Vite re-executes
- * this file instead of reloading the page. The re-executed module is a new
- * instance with its own new `data` ref; copying its `.value` into the
- * ORIGINAL ref (the one App.vue already holds) is what makes the change
- * show up without a reload — the binding's identity never changes, only
- * its value.
- */
+/** The single source the app renders from. */
+export const data: Ref<GissenData> = firstRef ?? ref(toGissenData(rawPage, emptyPage))
+
+if (firstRef)
+  firstRef.value = toGissenData(rawPage, firstRef.value)
+
 if (import.meta.hot) {
-  import.meta.hot.accept((newModule) => {
-    if (newModule)
-      data.value = newModule.data.value
-  })
+  import.meta.hot.data.page = data
+  import.meta.hot.accept()
 }
