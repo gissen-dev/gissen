@@ -36,10 +36,9 @@ export default defineGissenConfig({
     },
     Column: {
       fields: {
-        width: { type: 'number', label: 'Width (flex-grow)', min: 1, max: 4 },
         children: { type: 'slot', label: 'Children', allow: ['Card', 'Text'] },
       },
-      defaultProps: { width: 1, children: [] },
+      defaultProps: { children: [] },
       render: Column,
     },
     Card: {

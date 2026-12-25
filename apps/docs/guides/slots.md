@@ -37,6 +37,8 @@ If that applies to you, style the wrapper classes to match your own layout, scop
 
 <<< @/snippets/guides/slots/wrapper-example.css [wrapper-example.css]
 
+This works for layout that every child shares: the row, the gap, an equal share of the width. It does not work for a size one child sets for itself. In the editor, children of flex and grid containers do not control their own size. A `flex`, `width` or `grid-column` on your child component applies to an element inside `.gissen-node`, not to the item the container lays out. A column that sets its own width gets that width in `GissenRender` and an equal share in the editor. This is a known limitation.
+
 [layouts-and-slots](https://github.com/gissen-dev/gissen/tree/main/examples/layouts-and-slots) has two components that need this (`Columns.vue`, `Column.vue`) and two that do not (`Card.vue`, `Text.vue`, both leaves with no slot of their own).
 
 ## Nesting

@@ -15,7 +15,6 @@ export function samplePage(): GissenData {
               type: 'Column',
               props: {
                 id: 'column-1',
-                width: 2,
                 children: [
                   {
                     type: 'Card',
@@ -32,7 +31,6 @@ export function samplePage(): GissenData {
               type: 'Column',
               props: {
                 id: 'column-2',
-                width: 1,
                 children: [
                   {
                     type: 'Card',

@@ -24,7 +24,7 @@ Nuxt 4, with the editor saving to a server route and a second page rendering the
 
 ## layouts-and-slots
 
-Nested containers, two levels of slot `allow` lists, and the `select` and `number` field types. Shows the one CSS detail a slot-bearing component needs to look the same in the editor as in `GissenRender` (see [Matching the editor's wrappers](./guides/slots#matching-the-editor-s-wrappers)).
+Nested containers, two levels of slot `allow` lists, and the `select` and `number` field types. Shows the CSS a slot-bearing component needs so the editor lays out its children the way `GissenRender` does, and where that stops working (see [Matching the editor's wrappers](./guides/slots#matching-the-editor-s-wrappers)).
 
 [Source](https://github.com/gissen-dev/gissen/tree/main/examples/layouts-and-slots) · [Open in StackBlitz](https://stackblitz.com/github/gissen-dev/gissen/tree/main/examples/layouts-and-slots)
 

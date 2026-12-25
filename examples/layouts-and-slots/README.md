@@ -10,7 +10,9 @@ See `src/gissen.config.ts` for the config and `src/sample-page.ts` for a startin
 
 ## A CSS detail worth knowing
 
-In the editor, the named slot's direct child is Gissen's own `.gissen-slot` wrapper, with each component inside a `.gissen-node`, not the component itself. `Columns.vue` and `Column.vue` style those wrapper classes (via `:deep()`) to match their own layout, so the canvas looks the same as `GissenRender`'s output. Without that, the editor would stack what the renderer lays out in a row. See the comments in those two files.
+In the editor, the named slot's direct child is Gissen's own `.gissen-slot` wrapper, with each component inside a `.gissen-node`, not the component itself. `Columns.vue` and `Column.vue` style those wrapper classes (via `:deep()`) with their own layout. Without that, the editor would stack what the renderer lays out in a row. See the comments in those two files.
+
+This covers layout every column shares. A size one column sets for itself does not reach the row in the editor, so `Column` has no width field. See [Matching the editor's wrappers](https://gissen.dev/guides/slots#matching-the-editor-s-wrappers).
 
 ## Run it
 

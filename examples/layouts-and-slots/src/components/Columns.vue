@@ -21,9 +21,12 @@ defineProps<{
   align-items: flex-start;
 }
 
-/* In the editor, direct children of the named slot are gissen's own
-   .gissen-slot / .gissen-node wrappers (see the Editor guide), not Column
-   itself — style those so editor and render match. */
+/* In the editor, the named slot's direct child is the editor's own
+   .gissen-slot wrapper, and each Column sits inside a .gissen-node. Give
+   those wrappers the row layout and an equal share each, so the editor lays
+   the columns out as GissenRender does. This only works for sizes every
+   child shares: a size one child sets on itself cannot reach the row
+   through its wrapper (see the Slots guide). */
 .columns :deep(.gissen-slot) {
   display: flex;
   gap: 24px;

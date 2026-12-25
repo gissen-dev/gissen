@@ -20,8 +20,8 @@ defineProps<{
 }
 
 /* In the editor the slot's direct child is gissen's own .gissen-slot wrapper
-   and each child sits in a .gissen-node; match them to this layout so the
-   canvas looks like GissenRender's output. */
+   and each child sits in a .gissen-node. Give them this row layout and an
+   equal share each, so the editor lays the columns out as GissenRender does. */
 .columns :deep(.gissen-slot) {
   display: flex;
   gap: 16px;

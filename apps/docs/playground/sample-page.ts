@@ -19,7 +19,6 @@ export function samplePage(): GissenData {
               type: 'Column',
               props: {
                 id: 'column-1',
-                width: 2,
                 children: [
                   { type: 'Card', props: { id: 'card-1', title: 'Your components', rating: 5, size: 'lg' } },
                   { type: 'Text', props: { id: 'text-1', body: 'Gissen renders your own Vue components. It does not ship a component library.' } },
@@ -30,7 +29,6 @@ export function samplePage(): GissenData {
               type: 'Column',
               props: {
                 id: 'column-2',
-                width: 1,
                 children: [
                   { type: 'Card', props: { id: 'card-2', title: 'Plain JSON', rating: 4, size: 'md' } },
                 ],
