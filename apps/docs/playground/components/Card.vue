@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 const props = defineProps<{
   id: string
   title?: string
@@ -7,8 +9,9 @@ const props = defineProps<{
 }>()
 
 // A hand-edited document can hold a non-integer or out-of-range rating, and
-// String.prototype.repeat throws on both, so clamp and round.
-const filledStars = Math.min(5, Math.max(0, Math.round(props.rating ?? 0)))
+// String.prototype.repeat throws on both, so clamp and round. Computed, so
+// the stars follow the rating as it is edited.
+const filledStars = computed(() => Math.min(5, Math.max(0, Math.round(props.rating ?? 0))))
 </script>
 
 <template>

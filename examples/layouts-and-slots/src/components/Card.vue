@@ -2,6 +2,8 @@
 // A leaf component: no slot of its own, so it can go inside a Column but
 // never contain anything. Its fields show the two types this example is
 // for: select (`size`) and number (`rating`).
+import { computed } from 'vue'
+
 const props = defineProps<{
   id: string
   title?: string
@@ -9,10 +11,12 @@ const props = defineProps<{
   size?: 'sm' | 'md' | 'lg'
 }>()
 
-// `rating` is a number field without a `step`, so a hand-edited document
-// could hold a non-integer or an out-of-range value; `repeat()` throws on
-// either. Clamp and round rather than trust the stored value.
-const filledStars = Math.min(5, Math.max(0, Math.round(props.rating ?? 0)))
+// validateData checks the field's min and max but not its step, so a valid
+// document can hold 3.5, and data that never went through validateData can
+// hold anything. `repeat()` throws on a non-integer or a negative count, so
+// clamp and round rather than trust the stored value. Computed, so the stars
+// follow the rating as it is edited.
+const filledStars = computed(() => Math.min(5, Math.max(0, Math.round(props.rating ?? 0))))
 </script>
 
 <template>
