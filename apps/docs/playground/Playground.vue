@@ -105,6 +105,8 @@ function onTabKeydown(event: KeyboardEvent): void {
         <button type="button" class="playground__action" @click="copy">
           {{ copied ? 'Copied' : 'Copy JSON' }}
         </button>
+        <!-- A changed button label is not announced; this live region is. -->
+        <span class="playground__sr-only" aria-live="polite">{{ copied ? 'Page JSON copied' : '' }}</span>
       </div>
     </div>
 
@@ -112,7 +114,9 @@ function onTabKeydown(event: KeyboardEvent): void {
       The editor is built for a wide screen. Scroll sideways to reach every panel, or use Preview.
     </p>
 
-    <!-- v-show, not v-if: the editor keeps its undo history while you look at the other tabs. -->
+    <!-- v-show, not v-if, on every panel: the editor keeps its undo history
+         while you look at the other tabs, and each tab's aria-controls always
+         points at an element that exists. -->
     <div
       v-show="tab === 'editor'"
       id="pg-panel-editor"
@@ -126,7 +130,7 @@ function onTabKeydown(event: KeyboardEvent): void {
     </div>
 
     <div
-      v-if="tab === 'preview'"
+      v-show="tab === 'preview'"
       id="pg-panel-preview"
       class="playground__panel playground__surface"
       role="tabpanel"
@@ -136,7 +140,7 @@ function onTabKeydown(event: KeyboardEvent): void {
     </div>
 
     <div
-      v-if="tab === 'json'"
+      v-show="tab === 'json'"
       id="pg-panel-json"
       class="playground__panel"
       role="tabpanel"
@@ -234,5 +238,13 @@ function onTabKeydown(event: KeyboardEvent): void {
   color: var(--vp-c-text-1);
   font-size: 13px;
   line-height: 1.5;
+}
+.playground__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 </style>

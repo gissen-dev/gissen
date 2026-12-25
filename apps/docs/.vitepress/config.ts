@@ -92,12 +92,15 @@ const themeConfig: DefaultTheme.Config & { demoVideos: Record<'editor' | 'agent'
 export default defineConfig({
   title: 'Gissen',
   description: `The headless visual editor for Vue. Status: ${status.label}.`,
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]],
 
   // why-gissen.md is a draft to be rewritten. It is not built, so it cannot
   // ship with a release by accident. Read it locally with
   // `DOCS_DRAFTS=1 pnpm --filter gissen-docs dev`. When it is ready: delete
   // this line, add it to the sidebar and remove `search: false` from it.
-  srcExclude: process.env.DOCS_DRAFTS ? [] : ['why-gissen.md'],
+  // Only the exact value 1: DOCS_DRAFTS=0 or an empty value left in a CI
+  // environment must not publish the draft.
+  srcExclude: process.env.DOCS_DRAFTS === '1' ? [] : ['why-gissen.md'],
 
   themeConfig,
 })
