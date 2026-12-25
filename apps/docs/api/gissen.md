@@ -22,14 +22,15 @@ The visual editor. A sidebar of components on the left, a canvas in the middle, 
 
 | Prop | Type | Required | Description |
 |---|---|---|---|
-| `config` | `GissenConfig` | yes | The component registry. Validated when the editor mounts and again if you replace it. |
+| `config` | `GissenConfig` | yes | The component registry. Validated when the editor is created and again whenever you replace it. |
 | `data` | `GissenData` | yes | The page tree. Bind it with `v-model:data`. |
 
 | Event | Payload | Description |
 |---|---|---|
 | `update:data` | `GissenData` | Emitted after every change: edits, drops, deletes, undo and redo. |
 
-- The editor validates `config` and `data` once, when it mounts. It throws `GissenValidationError` if either is invalid.
+- The editor validates `config` and `data` when it is created, before it renders, so on the server too. It throws `GissenValidationError` if either is invalid.
+- A replaced `config` is validated again. A replaced `data` is not: run it through `validateData` before you assign it.
 - `data` must be a deeply reactive `ref()`. A `shallowRef` or a plain object is not supported.
 - The editor fills its parent with `height: 100%`. Give the parent a height.
 - Import `gissen/style.css` once in your app.
@@ -133,6 +134,8 @@ It rejects:
 - root props that are not declared in `config.root.fields`, when the config declares them.
 
 It accepts missing props. A cleared field disappears from JSON, and the editor's own output must validate.
+
+Use the value it returns, not the one you passed in. It is a copy, and the copy drops keys the format does not define: on the document, on `root`, and on the nodes directly in `content`. Unknown keys inside `props` are rejected, not dropped. Nodes inside slots are not copied: they are the objects you passed in, extra keys included.
 
 See [Working with page data](../guides/page-data).
 
