@@ -2,9 +2,16 @@ name: Consumer check (npm)
 
 # Runs the Quickstart page and every examples/* app against what is actually
 # published on npm. The pull request jobs in ci.yml (`quickstart`, `examples`)
-# cannot see this kind of failure: a new create-vite/nuxi template, a new
-# TypeScript/Vite/Nuxt major, or a broken release all change the outcome
-# without a commit in this repository.
+# cannot see this kind of failure, because the outcome changes without a
+# commit in this repository:
+#   - the Quickstart scaffolds with the current create-vite and installs the
+#     current gissen, so a new template or a broken release shows up here;
+#   - examples, `npm`: `npm ci` from each committed lockfile, what a clone
+#     gets today. Every version is locked, so this catches a new Node version
+#     or a registry problem;
+#   - examples, `fresh`: the lockfile deleted and every range resolved again,
+#     so this catches a new Vite, Nuxt or TypeScript release inside the
+#     ranges an example declares.
 on:
   schedule:
     - cron: '17 6 * * 1'
@@ -36,6 +43,7 @@ jobs:
       matrix:
         example: [vite-basic, nuxt-ssr, layouts-and-slots, mcp-agent]
         node: [22, 24]
+        mode: [npm, fresh]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,5 +53,5 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      - name: Build examples/${{ matrix.example }} against npm (Node ${{ matrix.node }})
-        run: bash scripts/examples-check/run.sh ${{ matrix.example }} --npm
+      - name: Build examples/${{ matrix.example }} against npm (${{ matrix.mode }}, Node ${{ matrix.node }})
+        run: bash scripts/examples-check/run.sh ${{ matrix.example }} --${{ matrix.mode }}
