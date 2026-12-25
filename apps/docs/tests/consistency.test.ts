@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { status } from '../.vitepress/status'
-import { docsRoot, listPages } from './helpers/markdown'
+import { codeBlocks, docsRoot, listPages } from './helpers/markdown'
 
 // The landing page, the quickstart and the READMEs each say what the project
 // is and how to install it. They are written by hand in four places, so this
@@ -25,6 +25,22 @@ const publicText: [name: string, text: string][] = [
   ...listPages().map(page => [path.relative(repoRoot, page), readFileSync(page, 'utf8')] as [string, string]),
   ...[...readmes, ...exampleReadmes].map(file => [file, read(file)] as [string, string]),
 ]
+
+/**
+ * Every file a docs page shows through `<<< @/...`: the reader sees its
+ * comments and strings as part of the page. The MCP catalogue is the one
+ * exception. Those files are gissen-mcp's own replies, captured verbatim, and
+ * a reply's wording belongs to the package, not to the docs.
+ */
+const catalogueDir = path.join(docsRoot, 'snippets', 'agents', 'catalogue') + path.sep
+async function importedFiles(): Promise<[name: string, text: string][]> {
+  const blocks = await Promise.all(listPages().map(page => codeBlocks(page, readFileSync(page, 'utf8'))))
+  const files = new Set(blocks.flat().flatMap(block => block.src ? [block.src[0]] : []))
+  return [...files]
+    .filter(file => !file.startsWith(catalogueDir))
+    .sort()
+    .map(file => [path.relative(repoRoot, file), readFileSync(file, 'utf8')])
+}
 
 describe('status', () => {
   it.each(readmes)('%s states the project status in the words of status.ts', (file) => {
@@ -77,10 +93,18 @@ describe('puck', () => {
 })
 
 describe('writing style', () => {
+  const banned = /—|powerful|seamless|blazing|effortless|revolutionary|game-changing/i
+
   it('uses no em dashes and none of the banned marketing words', () => {
-    const banned = /—|powerful|seamless|blazing|effortless|revolutionary|game-changing/i
     const offenders = publicText.filter(([, text]) => banned.test(text)).map(([name]) => name)
     expect(offenders.join('\n'), 'Pages with an em dash or a banned word').toBe('')
+  })
+
+  it('holds the files the pages import to the same rule', async () => {
+    const files = await importedFiles()
+    expect(files.length).toBeGreaterThan(20)
+    const offenders = files.filter(([, text]) => banned.test(text)).map(([name]) => name)
+    expect(offenders.join('\n'), 'Imported files with an em dash or a banned word').toBe('')
   })
 })
 

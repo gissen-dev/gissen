@@ -1,4 +1,4 @@
-// Storage is the host's job (see the Working with page data guide) — this
+// Storage is the host's job (see the Working with page data guide). This
 // route is that job, done as plainly as possible: validate, then write.
 //
 // In a real app, put auth in front of this route. Anyone who can reach it

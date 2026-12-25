@@ -34,8 +34,8 @@ export default defineGissenConfig({
     Container: {
       fields: {
         // Containers can nest, so a move can land one inside its own
-        // descendant — the scenario this guide's "move into a descendant"
-        // error comes from.
+        // descendant. That is the scenario this guide's "move into a
+        // descendant" error comes from.
         children: { type: 'slot', label: 'Children', allow: ['Card', 'Container'] },
       },
       defaultProps: { children: [] },

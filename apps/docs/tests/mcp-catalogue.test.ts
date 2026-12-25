@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -113,6 +113,20 @@ describe('mcp error catalogue', () => {
       const text = await run()
       await expect(text).toMatchFileSnapshot(path.join(catalogueDir, `${name}.txt`))
     })
+  })
+})
+
+describe('mcp catalogue files', () => {
+  // toMatchFileSnapshot writes a missing file but never deletes one, so a
+  // scenario that is renamed or removed would leave its old snapshot behind,
+  // still importable by the guide and no longer checked against the CLI.
+  it('has a scenario behind every committed file', () => {
+    const expected = new Set([
+      ...[...toolScenarios, ...startupScenarios].map(({ name }) => `${name}.txt`),
+      'add-component-type-enum.json',
+    ])
+    const orphans = readdirSync(catalogueDir).filter(file => !expected.has(file))
+    expect(orphans.join('\n'), 'Catalogue files no scenario produces').toBe('')
   })
 })
 

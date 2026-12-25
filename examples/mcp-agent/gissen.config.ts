@@ -43,7 +43,7 @@ export default defineGissenConfig({
       },
       defaultProps: {
         heading: 'How it works',
-        body: 'Register your Vue components with a typed config. Users drag them onto the canvas — the output is plain JSON you render anywhere.',
+        body: 'Register your Vue components with a typed config. Users drag them onto the canvas, and the output is plain JSON you render anywhere.',
       },
       render: TextBlock,
     },

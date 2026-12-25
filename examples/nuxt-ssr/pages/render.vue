@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The production render path: server-rendered (no ClientOnly), emitting the
-// user components' own DOM only. Imported from `gissen/render` — the
+// user components' own DOM only. Imported from `gissen/render`, the
 // subpath a render-only app would use so its bundle never carries the
 // editor stack. `data` comes from the same storage the editor page writes
 // to, over HTTP, so this is the real "editor saves, SSR serves" path, not a

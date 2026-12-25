@@ -3,7 +3,7 @@ import { defineGissenConfig } from 'gissen'
 
 /**
  * Field schema for every component type: `fields`, `defaultProps`, slot
- * `allow` lists — everything except `render`. Shared by gissen.config.ts
+ * `allow` lists: everything except `render`. Shared by gissen.config.ts
  * (which attaches the real Vue components) and this file's own default
  * export (which attaches a no-op `render`), so the two configs cannot drift
  * apart the way splitting them by hand normally risks.
@@ -43,7 +43,7 @@ export const fields = {
     } as const,
     defaultProps: {
       heading: 'How it works',
-      body: 'Register your Vue components with a typed config. Users drag them onto the canvas — the output is plain JSON you render anywhere.',
+      body: 'Register your Vue components with a typed config. Users drag them onto the canvas, and the output is plain JSON you render anywhere.',
     },
   },
   FeatureCard: {
@@ -72,7 +72,7 @@ export const fields = {
 
 /**
  * A render-free Gissen config. `render` is set to a no-op function on every
- * component — it exists only because `ComponentConfig` requires one, and it
+ * component. It exists only because `ComponentConfig` requires one, and it
  * is never called here. This is what lets server/api/page.put.ts validate
  * an incoming document without importing the Vue render stack: see the note
  * on the Nuxt docs page for why that import matters on this server. The
@@ -80,7 +80,7 @@ export const fields = {
  * in packages/mcp pins: keep it free of `.vue` imports and of anything Nuxt
  * auto-imports.
  *
- * This split is a workaround, not a recommended pattern — `gissen.config.ts`
+ * This split is a workaround, not a recommended pattern. `gissen.config.ts`
  * conflates field schema and render components, which is fine for a
  * Vite/Nuxt client bundle but breaks the moment something server-side (a
  * Nitro API route, here) needs the schema without a Vue-aware bundler. See

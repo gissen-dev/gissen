@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createMarkdownRenderer } from 'vitepress'
 
 export const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -19,6 +20,38 @@ export function listPages(dir: string = docsRoot): string[] {
       pages.push(full)
   }
   return pages.sort()
+}
+
+// VitePress's own parser, not a line regex: it sees every code block the site
+// will render (``` or ~~~ fences, indented ones, fences inside containers),
+// and it marks the blocks that come from a `<<< @/...` import with `src`.
+// Created once, on first use.
+let renderer: ReturnType<typeof createMarkdownRenderer> | undefined
+
+export interface CodeBlock {
+  line: number
+  language: string
+  /** The imported file and region, for a `<<<` snippet import. */
+  src?: [string, string]
+}
+
+/** Every code block VitePress renders on `page`, imported or written in the page. */
+export async function codeBlocks(page: string, source: string): Promise<CodeBlock[]> {
+  renderer ??= createMarkdownRenderer(docsRoot, {}, '/')
+  const md = await renderer
+  const env = { path: page, relativePath: path.relative(docsRoot, page) }
+  return md.parse(source, env)
+    .filter(token => token.type === 'fence' || token.type === 'code_block')
+    .map((token) => {
+      // `src` is VitePress's own addition to markdown-it's Token, so it is not
+      // in the type. It is `[absolutePath, region]` on snippet imports only.
+      const src: unknown = Reflect.get(token, 'src')
+      return {
+        line: (token.map?.[0] ?? 0) + 1,
+        language: token.info.trim().split(/[\s{[:]/)[0],
+        src: Array.isArray(src) && typeof src[0] === 'string' ? [src[0], String(src[1] ?? '')] : undefined,
+      }
+    })
 }
 
 export function readPage(relativePath: string): string {
@@ -40,7 +73,7 @@ export function parseSections(markdown: string): Section[] {
   let inFence = false
 
   for (const line of markdown.split('\n')) {
-    if (line.startsWith('```'))
+    if (/^ {0,3}(?:```|~~~)/.test(line))
       inFence = !inFence
     const match = inFence ? null : /^(#{1,6}) (.*)$/.exec(line)
     if (match) {
