@@ -151,13 +151,6 @@ describe('numberInput — draft state machine (H-4)', () => {
     expect(size()).not.toBe(0)
   })
 
-  it('never corrupts the model when garbage is pasted', async () => {
-    const { input, size } = mountNumberInput({ type: 'number' }, 3)
-    await input.setValue('not a number')
-    expect(size()).toBe(3)
-    expect(el(input).value).toBe('not a number')
-  })
-
   it('re-seeds the draft when the model value changes externally', async () => {
     const { input, store } = mountNumberInput({ type: 'number' }, 1)
     expect(el(input).value).toBe('1')

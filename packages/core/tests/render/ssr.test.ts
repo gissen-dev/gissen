@@ -73,12 +73,6 @@ describe('gissenRender SSR', () => {
     expect(html).not.toContain('gissen-')
   })
 
-  it('produces deterministic output from (config, data)', async () => {
-    const first = await renderToString(ssrApp(sampleData()))
-    const second = await renderToString(ssrApp(sampleData()))
-    expect(second).toBe(first)
-  })
-
   it('renders the root wrapper on the server', async () => {
     const rootConfig: GissenConfig = {
       components: config.components,

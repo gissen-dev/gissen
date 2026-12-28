@@ -46,14 +46,10 @@ describe('editorToolbar', () => {
     expect(redoButton.attributes('title')).toBe('Redo (Ctrl+Shift+Z)')
   })
 
-  it('disables undo/redo on the baseline document', () => {
-    const { undoButton, redoButton } = mountToolbar()
-    expect(undoButton.attributes('disabled')).toBeDefined()
-    expect(redoButton.attributes('disabled')).toBeDefined()
-  })
-
   it('tracks canUndo/canRedo reactively', async () => {
     const { store, undoButton, redoButton } = mountToolbar()
+    expect(undoButton.attributes('disabled')).toBeDefined()
+    expect(redoButton.attributes('disabled')).toBeDefined()
 
     store.insertComponent('Hero', null, null, 0)
     await nextTick()

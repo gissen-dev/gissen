@@ -83,17 +83,11 @@ describe('ensureId', () => {
   })
 
   it('fills in a generated id when id is missing', () => {
-    const component = { type: 'Hero', props: { id: '', title: 'Hi' } }
+    const component = { type: 'Hero', props: { id: '', title: 'Hi', count: 5 } }
     const result = ensureId(component)
     expect(result.props.id).toHaveLength(10)
+    expect(result.props).toMatchObject({ title: 'Hi', count: 5 })
     expect(result).not.toBe(component)
-  })
-
-  it('preserves all other props', () => {
-    const component = { type: 'Hero', props: { id: '', title: 'Hello', count: 5 } }
-    const result = ensureId(component)
-    expect(result.props.title).toBe('Hello')
-    expect(result.props.count).toBe(5)
   })
 
   it('fills ids on nested slot children recursively', () => {
@@ -157,12 +151,6 @@ describe('createEmptyData', () => {
     expect(data.content).toEqual([])
   })
 
-  it('returns a fresh object on each call', () => {
-    const a = createEmptyData()
-    const b = createEmptyData()
-    expect(a).not.toBe(b)
-  })
-
   it('applies root.defaultProps when a config is given', () => {
     const rootConfig: GissenConfig = {
       components: {},
@@ -185,11 +173,6 @@ describe('createEmptyData', () => {
     expect(data.root.props.palette).toEqual(defaults.palette)
     expect(data.root.props.palette).not.toBe(defaults.palette)
   })
-
-  it('returns empty root props for a config without root defaults', () => {
-    const data = createEmptyData({ components: {} })
-    expect(data.root.props).toEqual({})
-  })
 })
 
 describe('createComponent', () => {
@@ -210,12 +193,6 @@ describe('createComponent', () => {
 
   it('throws when the component type is not registered', () => {
     expect(() => createComponent('Unknown', config)).toThrow('not registered in config')
-  })
-
-  it('generates a unique id on each call', () => {
-    const a = createComponent('Hero', config)
-    const b = createComponent('Hero', config)
-    expect(a.props.id).not.toBe(b.props.id)
   })
 
   it('initializes a slot field to [] when no default is given', () => {

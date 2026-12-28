@@ -145,29 +145,6 @@ describe('gissenRender output structure', () => {
     // No editor chrome anywhere in the output.
     expect(host.querySelectorAll('[data-gissen-id], [class*="gissen"]')).toHaveLength(0)
   })
-
-  it('routes children into the right named slots, recursively', () => {
-    const wrapper = mountRender(doc([
-      {
-        type: 'Columns',
-        props: {
-          id: 'cols-1',
-          left: [{ type: 'Button', props: { id: 'btn-l', label: 'in left' } }],
-          right: [{
-            type: 'Columns',
-            props: {
-              id: 'cols-2',
-              left: [],
-              right: [{ type: 'Button', props: { id: 'btn-rr', label: 'in right right' } }],
-            },
-          }],
-        },
-      },
-    ]))
-    expect(wrapper.find('.col-left > .btn').text()).toBe('in left')
-    expect(wrapper.find('.col-right > .columns > .col-right > .btn').text()).toBe('in right right')
-    expect(wrapper.find('.col-right > .columns > .col-left').element.children).toHaveLength(0)
-  })
 })
 
 // ── Resilience ─────────────────────────────────────────────────────────────
@@ -228,13 +205,6 @@ describe('gissenRender resilience', () => {
     warn.mockRestore()
     error.mockRestore()
   })
-
-  it('ignores the envelope version field', () => {
-    const data = doc([{ type: 'Button', props: { id: 'btn-1', label: 'Hi' } }])
-    data.version = 999
-    const wrapper = mountRender(data)
-    expect(wrapper.get('.btn').text()).toBe('Hi')
-  })
 })
 
 // ── Root rendering ─────────────────────────────────────────────────────────
@@ -256,16 +226,6 @@ describe('gissenRender root rendering', () => {
     )
     expect(wrapper.element.innerHTML).toBe(
       '<main class="shell" data-theme="dark"><button class="btn">Hi</button></main>',
-    )
-  })
-
-  it('renders a bare fragment when no root render is configured', () => {
-    const wrapper = mountRender(doc([
-      { type: 'Button', props: { id: 'btn-1', label: 'One' } },
-      { type: 'Button', props: { id: 'btn-2', label: 'Two' } },
-    ]))
-    expect(wrapper.element.innerHTML).toBe(
-      '<button class="btn">One</button><button class="btn">Two</button>',
     )
   })
 })

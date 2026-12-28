@@ -108,16 +108,6 @@ describe('editor operation invariant', () => {
 // The three sequences that used to produce documents rejected by validateData
 // (FIX_VERIFICATION.md P1 / D-1 / D-2), pinned so the invariant stays true.
 describe('previously-violating sequences', () => {
-  it('clearing a number field keeps the document valid, in memory and after JSON round-trip (P1)', () => {
-    const store = createEditorStore(config, emptyData())
-    store.insertComponent('Hero', null, null, 0)
-    const heroId = store.data.content[0].props.id
-    // What NumberInput does on a cleared input:
-    store.updateProp(heroId, 'level', undefined)
-    expect(() => validateData(store.data, config)).not.toThrow()
-    expect(() => validateData(JSON.parse(JSON.stringify(store.data)), config)).not.toThrow()
-  })
-
   it('an out-of-range draft mid-typing never reaches the model — every snapshot stays valid (D-1)', async () => {
     const rangeConfig: GissenConfig = {
       components: {

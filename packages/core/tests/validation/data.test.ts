@@ -39,297 +39,111 @@ const config: GissenConfig = {
 
 const emptyData = { root: { props: {} }, content: [] }
 
-const validData = {
-  root: { props: {} },
-  content: [
-    {
-      type: 'Hero',
-      props: {
-        id: 'abc1234567',
-        title: 'Hello',
-        count: 42,
-        active: true,
-        size: 'small',
-        items: [],
-      },
-    },
-  ],
+/** A document holding one node, for checks that only care about that node. */
+function withNode(node: unknown) {
+  return { root: { props: {} }, content: [node] }
+}
+
+/** A Container holding the given slot children. */
+function containerWith(children: unknown[]) {
+  return withNode({ type: 'Container', props: { id: 'c1', children } })
+}
+
+/**
+ * Asserts that `validateData` rejects `data` with a GissenValidationError
+ * whose message matches `reason`, so a test cannot pass because some other
+ * rule happened to fire first.
+ */
+function expectRejected(data: unknown, reason: RegExp, cfg: GissenConfig = config): void {
+  let error: unknown
+  try {
+    validateData(data, cfg)
+  }
+  catch (caught) {
+    error = caught
+  }
+  expect(error).toBeInstanceOf(GissenValidationError)
+  expect((error as GissenValidationError).message).toMatch(reason)
 }
 
 describe('validateData', () => {
-  it('accepts valid data against a config', () => {
-    expect(() => validateData(validData, config)).not.toThrow()
-    const result = validateData(validData, config)
-    expect(result.content).toHaveLength(1)
-  })
-
-  it('accepts empty data with an empty or populated config', () => {
+  it('accepts a valid document, and empty documents with any config', () => {
+    const valid = withNode({
+      type: 'Hero',
+      props: { id: 'abc1234567', title: 'Hello', count: 42, active: true, size: 'small', items: [] },
+    })
+    expect(validateData(valid, config).content).toHaveLength(1)
     expect(() => validateData(emptyData, config)).not.toThrow()
     expect(() => validateData(emptyData, { components: {} })).not.toThrow()
   })
 
-  it('round-trips a numeric version field', () => {
-    const result = validateData({ ...emptyData, version: 1 }, config)
-    expect(result.version).toBe(1)
+  it('keeps a numeric version, accepts an absent one, rejects any other type', () => {
+    expect(validateData({ ...emptyData, version: 1 }, config).version).toBe(1)
+    expect(validateData(emptyData, config).version).toBeUndefined()
+    expectRejected({ ...emptyData, version: 'v1' }, /\[version\] Expected number/)
   })
 
-  it('accepts data with an absent version (no migration layer yet)', () => {
-    const result = validateData(emptyData, config)
-    expect(result.version).toBeUndefined()
+  it('rejects data that is not an object', () => {
+    expectRejected(null, /Expected object, received null/)
+    expectRejected('string', /Expected object/)
   })
 
-  it('throws GissenValidationError for a non-numeric version', () => {
-    expect(() => validateData({ ...emptyData, version: 'v1' }, config)).toThrow(GissenValidationError)
+  it('rejects an unknown component type', () => {
+    expectRejected(withNode({ type: 'Unknown', props: { id: 'x' } }), /"Unknown" is not registered in config/)
   })
 
-  it('throws GissenValidationError for an unknown component type', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Unknown', props: { id: 'x' } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
+  it('rejects a prop that is not declared in fields', () => {
+    expectRejected(
+      withNode({ type: 'Card', props: { id: 'x', label: 'Hi', unknownProp: true } }),
+      /"unknownProp" is not defined in fields for component "Card"/,
+    )
   })
 
-  it('accepts a component with an absent prop (value-level tolerance)', () => {
-    // `title` is missing: cleared fields round-trip through JSON as missing
-    // keys, so absence is valid — only present values are type-checked.
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', count: 0, active: false, size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).not.toThrow()
+  // Value-level tolerance: a cleared field round-trips through JSON as a
+  // missing key, and in memory as `undefined`. Both must validate, or the
+  // editor's own output would be rejected on the next load.
+  it('accepts a prop that is absent or undefined', () => {
+    expect(() => validateData(withNode({ type: 'Hero', props: { id: 'x' } }), config)).not.toThrow()
+    expect(() => validateData(withNode({ type: 'Hero', props: { id: 'x', title: undefined } }), config)).not.toThrow()
   })
 
-  it('accepts a component with a present-but-undefined prop (cleared in memory)', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', title: undefined, count: 0, active: false, size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).not.toThrow()
+  it.each([
+    ['text', { title: 99 }, /\[content\[0\]\.props\.title\] Prop "title" must be a string/],
+    ['number', { count: 'not-a-number' }, /\[content\[0\]\.props\.count\] Prop "count" must be a number/],
+    ['boolean', { active: 'yes' }, /\[content\[0\]\.props\.active\] Prop "active" must be a boolean/],
+    ['select', { size: 'medium' }, /\[content\[0\]\.props\.size\] Prop "size" value "medium" is not among select options/],
+  ])('rejects a %s prop with a value of the wrong kind', (_kind, props, reason) => {
+    expectRejected(withNode({ type: 'Hero', props: { id: 'x', ...props } }), reason)
   })
 
-  it('throws when a text prop is given the wrong type (number instead of string)', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', title: 99, count: 0, active: false, size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
+  it('accepts slot children within the allow list, rejects one outside it', () => {
+    expect(() => validateData(containerWith([{ type: 'Card', props: { id: 'y', label: 'Hello' } }]), config)).not.toThrow()
+    expectRejected(
+      containerWith([{ type: 'Hero', props: { id: 'y' } }]),
+      /\[content\[0\]\.props\.children\[0\]\.type\] Component type "Hero" is not allowed in slot "children"/,
+    )
   })
 
-  it('throws when a number prop is given the wrong type (string instead of number)', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', title: 'Hi', count: 'not-a-number', active: false, size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
+  it('reports a deeply nested invalid value at its full path', () => {
+    expectRejected(
+      withNode({ type: 'Hero', props: { id: 'x', items: [{ type: 'Card', props: { id: 'y', label: 42 } }] } }),
+      /\[content\[0\]\.props\.items\[0\]\.props\.label\]/,
+    )
   })
 
-  it('throws when a boolean prop is given the wrong type', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', title: 'Hi', count: 0, active: 'yes', size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
+  it('requires a non-empty string id on every node, at any depth', () => {
+    expectRejected(withNode({ type: 'Hero', props: { title: 'Hi' } }), /\[content\[0\]\.props\.id\]/)
+    expectRejected(containerWith([{ type: 'Card', props: { label: 'Hello' } }]), /children\[0\]\.props\.id/)
+    expectRejected(containerWith([{ type: 'Card', props: { id: '', label: 'Hello' } }]), /children\[0\]\.props\.id.*non-empty string/)
   })
 
-  it('throws when a select prop value is not in options', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { id: 'x', title: 'Hi', count: 0, active: false, size: 'medium', items: [] } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('throws when a slot child type is not in the allow list', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        {
-          type: 'Container',
-          props: {
-            id: 'x',
-            children: [
-              { type: 'Hero', props: { id: 'y', title: 'Hi', count: 0, active: false, size: 'small', items: [] } },
-            ],
-          },
-        },
-      ],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('accepts slot children within the allow list', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        {
-          type: 'Container',
-          props: {
-            id: 'x',
-            children: [
-              { type: 'Card', props: { id: 'y', label: 'Hello' } },
-            ],
-          },
-        },
-      ],
-    }
-    expect(() => validateData(data, config)).not.toThrow()
-  })
-
-  it('catches deeply nested invalid data and includes the correct path in the error', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        {
-          type: 'Hero',
-          props: {
-            id: 'x',
-            title: 'Hi',
-            count: 0,
-            active: false,
-            size: 'small',
-            items: [
-              {
-                type: 'Card',
-                props: { id: 'y', label: 42 },
-              },
-            ],
-          },
-        },
-      ],
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateData(data, config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/content\[0\]/)
-    expect(error!.message).toMatch(/items\[0\]/)
-    expect(error!.message).toMatch(/label/)
-  })
-
-  it('throws when data has a missing id in props', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Hero', props: { title: 'Hi', count: 0, active: false, size: 'small', items: [] } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('throws when a nested slot child is missing its id', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        {
-          type: 'Container',
-          props: {
-            id: 'c1',
-            children: [
-              // No id on this child — must be rejected, not silently accepted.
-              { type: 'Card', props: { label: 'Hello' } },
-            ],
-          },
-        },
-      ],
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateData(data, config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/children\[0\]\.props\.id/)
-  })
-
-  it('reports a GissenValidationError (not a TypeError) for a null slot child', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        { type: 'Container', props: { id: 'c1', children: [null] } },
-      ],
-    }
-    let error: unknown
-    try {
-      validateData(data, config)
-    }
-    catch (e) {
-      error = e
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect((error as GissenValidationError).message).toMatch(/children\[0\]/)
-  })
-
-  it('reports a GissenValidationError for a null child in an allow-list slot', () => {
-    // `Container.children` has allow: ['Card'] — the allow-check must not throw on null.
-    const data = {
-      root: { props: {} },
-      content: [
-        { type: 'Container', props: { id: 'c1', children: [null] } },
-      ],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('reports a GissenValidationError for a slot child missing props', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        { type: 'Container', props: { id: 'c1', children: [{ type: 'Card' }] } },
-      ],
-    }
-    let error: unknown
-    try {
-      validateData(data, config)
-    }
-    catch (e) {
-      error = e
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect((error as GissenValidationError).message).toMatch(/props/)
-  })
-
-  it('reports a GissenValidationError for a primitive slot child', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        { type: 'Container', props: { id: 'c1', children: [42] } },
-      ],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('throws when an empty-string id is given to a nested child', () => {
-    const data = {
-      root: { props: {} },
-      content: [
-        {
-          type: 'Container',
-          props: {
-            id: 'c1',
-            children: [{ type: 'Card', props: { id: '', label: 'Hello' } }],
-          },
-        },
-      ],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
-  })
-
-  it('throws when data is not an object', () => {
-    expect(() => validateData(null, config)).toThrow(GissenValidationError)
-    expect(() => validateData('string', config)).toThrow(GissenValidationError)
-  })
-
-  it('throws when content contains props not in component fields', () => {
-    const data = {
-      root: { props: {} },
-      content: [{ type: 'Card', props: { id: 'x', label: 'Hi', unknownProp: true } }],
-    }
-    expect(() => validateData(data, config)).toThrow(GissenValidationError)
+  // Slot children are not covered by the top-level zod schema, so a malformed
+  // child must still become a GissenValidationError, not a TypeError thrown
+  // from reading `.type` or `.props` on it.
+  it('reports a malformed slot child as a validation error, not a crash', () => {
+    expectRejected(containerWith([null]), /\[content\[0\]\.props\.children\[0\]\] Component must be an object/)
+    expectRejected(containerWith([42]), /\[content\[0\]\.props\.children\[0\]\] Component must be an object/)
+    expectRejected(containerWith([{ type: 'Card' }]), /children\[0\]\.props.*"props" object/)
   })
 
   describe('number range checks (H-2)', () => {
@@ -343,36 +157,17 @@ describe('validateData', () => {
     }
 
     function boxData(size: number) {
-      return { root: { props: {} }, content: [{ type: 'Box', props: { id: 'b1', size } }] }
+      return withNode({ type: 'Box', props: { id: 'b1', size } })
     }
-
-    it('accepts a value within [min, max]', () => {
-      expect(() => validateData(boxData(50), rangeConfig)).not.toThrow()
-    })
 
     it('accepts the exact min and max bounds', () => {
       expect(() => validateData(boxData(0), rangeConfig)).not.toThrow()
       expect(() => validateData(boxData(100), rangeConfig)).not.toThrow()
     })
 
-    it('throws when a number is below min', () => {
-      expect(() => validateData(boxData(-1), rangeConfig)).toThrow(GissenValidationError)
-    })
-
-    it('throws when a number is above max', () => {
-      expect(() => validateData(boxData(101), rangeConfig)).toThrow(GissenValidationError)
-    })
-
-    it('includes min/max detail in the error message', () => {
-      let error: GissenValidationError | null = null
-      try {
-        validateData(boxData(200), rangeConfig)
-      }
-      catch (e) {
-        error = e as GissenValidationError
-      }
-      expect(error).toBeInstanceOf(GissenValidationError)
-      expect(error!.message).toMatch(/<= 100/)
+    it('rejects a value below min or above max, naming the bound', () => {
+      expectRejected(boxData(-1), /"size" must be >= 0 \(got -1\)/, rangeConfig)
+      expectRejected(boxData(101), /"size" must be <= 100 \(got 101\)/, rangeConfig)
     })
   })
 
@@ -387,52 +182,23 @@ describe('validateData', () => {
       },
     }
 
-    it('accepts root props matching the configured root fields', () => {
-      const data = { root: { props: { background: '#fff', columns: 3 } }, content: [] }
-      expect(() => validateData(data, rootConfig)).not.toThrow()
+    function rootData(props: Record<string, unknown>) {
+      return { root: { props }, content: [] }
+    }
+
+    it('accepts root props matching the root fields, including a missing one', () => {
+      expect(() => validateData(rootData({ background: '#fff', columns: 3 }), rootConfig)).not.toThrow()
+      expect(() => validateData(rootData({ background: '#fff' }), rootConfig)).not.toThrow()
     })
 
-    it('throws when a root prop has the wrong type', () => {
-      const data = { root: { props: { background: 123, columns: 3 } }, content: [] }
-      expect(() => validateData(data, rootConfig)).toThrow(GissenValidationError)
-    })
-
-    it('accepts a root missing a configured prop (value-level tolerance)', () => {
-      const data = { root: { props: { background: '#fff' } }, content: [] }
-      expect(() => validateData(data, rootConfig)).not.toThrow()
-    })
-
-    it('accepts an entirely empty root.props when root fields are configured', () => {
-      const data = { root: { props: {} }, content: [] }
-      expect(() => validateData(data, rootConfig)).not.toThrow()
-    })
-
-    it('throws when a root prop is out of range', () => {
-      const data = { root: { props: { background: '#fff', columns: 99 } }, content: [] }
-      expect(() => validateData(data, rootConfig)).toThrow(GissenValidationError)
-    })
-
-    it('throws when root props contain a key not defined in root fields', () => {
-      const data = { root: { props: { background: '#fff', columns: 3, extra: true } }, content: [] }
-      expect(() => validateData(data, rootConfig)).toThrow(GissenValidationError)
-    })
-
-    it('reports the error path under root.props', () => {
-      const data = { root: { props: { background: 123, columns: 3 } }, content: [] }
-      let error: GissenValidationError | null = null
-      try {
-        validateData(data, rootConfig)
-      }
-      catch (e) {
-        error = e as GissenValidationError
-      }
-      expect(error!.message).toMatch(/root\.props\.background/)
+    it('rejects a wrong type, an out-of-range number and an undeclared key, at root.props', () => {
+      expectRejected(rootData({ background: 123 }), /\[root\.props\.background\] Prop "background" must be a string/, rootConfig)
+      expectRejected(rootData({ columns: 99 }), /\[root\.props\.columns\] Prop "columns" must be <= 12/, rootConfig)
+      expectRejected(rootData({ extra: true }), /\[root\.props\.extra\] Prop "extra" is not defined in root fields/, rootConfig)
     })
 
     it('ignores root props when the config declares no root fields', () => {
-      // `config` has no root.fields — arbitrary root props are accepted as-is.
-      const data = { root: { props: { anything: 'goes', n: 999 } }, content: [] }
-      expect(() => validateData(data, config)).not.toThrow()
+      expect(() => validateData(rootData({ anything: 'goes', n: 999 }), config)).not.toThrow()
     })
   })
 })
