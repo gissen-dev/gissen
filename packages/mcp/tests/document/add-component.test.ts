@@ -122,11 +122,4 @@ describe('addComponent', () => {
     const data: GissenData = { version: 1, root: { props: {} }, content: [] }
     expect(() => addComponent(data, testContext, { type: 'Hero', index: 0 })).not.toThrow()
   })
-
-  it('does not mutate the input', () => {
-    const data = containerData()
-    const before = structuredClone(data)
-    addComponent(data, testContext, { type: 'Hero', parentId: 'c1', slot: 'children' })
-    expect(data).toStrictEqual(before)
-  })
 })

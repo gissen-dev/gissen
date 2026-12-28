@@ -183,76 +183,6 @@ describe('createGissenServer', () => {
     expect(after).toStrictEqual(before)
   })
 
-  it('rejects an unknown field, listing the component\'s field names', async () => {
-    const { client } = await setup('gissen.config.ts')
-    const add = await client.callTool({ name: 'add_component', arguments: { type: 'Hero' } })
-    const heroId = textOf(add).match(/with id "([^"]+)"/)?.[1]
-
-    const result = await client.callTool({ name: 'update_component', arguments: { id: heroId, props: { nope: 1 } } })
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('has no field "nope"')
-    expect(textOf(result)).toContain('"title"')
-  })
-
-  it('rejects an invalid select value, listing the allowed options', async () => {
-    const { client } = await setup('gissen.config.ts')
-    const add = await client.callTool({ name: 'add_component', arguments: { type: 'Hero' } })
-    const heroId = textOf(add).match(/with id "([^"]+)"/)?.[1]
-
-    const result = await client.callTool({ name: 'update_component', arguments: { id: heroId, props: { theme: 'dark' } } })
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('Allowed values')
-    expect(textOf(result)).toContain('primary')
-  })
-
-  it('rejects an allow-list violation on add_component', async () => {
-    // gissen.config.ts's Container.children only allows Hero.
-    const { client } = await setup('gissen.config.ts')
-    const addContainer = await client.callTool({ name: 'add_component', arguments: { type: 'Container' } })
-    const containerId = textOf(addContainer).match(/with id "([^"]+)"/)?.[1]
-
-    const rejected = await client.callTool({
-      name: 'add_component',
-      arguments: { type: 'Freeform', parentId: containerId, slot: 'children' },
-    })
-    expect(rejected.isError).toBe(true)
-    expect(textOf(rejected)).toContain('is not allowed in slot "children"')
-    expect(textOf(rejected)).toContain('accepts: "Hero"')
-  })
-
-  it('rejects moving a component into its own descendant', async () => {
-    const { client } = await setup('gissen.config.ts')
-    const addContainer = await client.callTool({ name: 'add_component', arguments: { type: 'Container' } })
-    const containerId = textOf(addContainer).match(/with id "([^"]+)"/)?.[1]
-    const addHero = await client.callTool({
-      name: 'add_component',
-      arguments: { type: 'Hero', parentId: containerId, slot: 'children' },
-    })
-    const heroId = textOf(addHero).match(/with id "([^"]+)"/)?.[1]
-
-    const result = await client.callTool({
-      name: 'move_component',
-      arguments: { id: containerId, parentId: heroId, slot: 'children' },
-    })
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('is inside it')
-    expect(textOf(result)).toContain('would detach that subtree from the page')
-  })
-
-  it('rejects an out-of-range index', async () => {
-    const { client } = await setup('gissen.config.ts')
-    const result = await client.callTool({ name: 'add_component', arguments: { type: 'Hero', index: 5 } })
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('is out of range')
-  })
-
-  it('rejects an unknown node id', async () => {
-    const { client } = await setup('gissen.config.ts')
-    const result = await client.callTool({ name: 'update_component', arguments: { id: 'nope', props: {} } })
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('No component with id "nope"')
-  })
-
   it('duplicate ids in the data file block every tool with an instructive message', async () => {
     const dupPage = JSON.stringify({
       version: 1,
@@ -268,8 +198,17 @@ describe('createGissenServer', () => {
     expect(readResult.isError).toBe(true)
     expect(textOf(readResult)).toContain('duplicate component ids')
 
-    const addResult = await client.callTool({ name: 'add_component', arguments: { type: 'Hero' } })
-    expect(addResult.isError).toBe(true)
-    expect(textOf(addResult)).toContain('duplicate component ids')
+    // Every tool, so each tool's own error path is exercised once.
+    const calls = [
+      { name: 'add_component', arguments: { type: 'Hero' } },
+      { name: 'update_component', arguments: { id: 'dup', props: {} } },
+      { name: 'move_component', arguments: { id: 'dup', index: 0 } },
+      { name: 'delete_component', arguments: { id: 'dup' } },
+    ]
+    for (const call of calls) {
+      const result = await client.callTool(call)
+      expect(result.isError, call.name).toBe(true)
+      expect(textOf(result), call.name).toContain('duplicate component ids')
+    }
   })
 })

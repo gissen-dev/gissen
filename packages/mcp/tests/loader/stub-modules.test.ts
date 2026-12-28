@@ -15,10 +15,4 @@ describe('isStubSpecifier', () => {
     expect(isStubSpecifier('./components/Hero.ts')).toBe(false)
     expect(isStubSpecifier('gissen')).toBe(false)
   })
-
-  // Query-suffixed specifiers (e.g. `Foo.vue?raw`, common in Vite-oriented
-  // codebases) are out of scope for Phase A: a Gissen config's own component
-  // imports don't need raw-source loading, and adding suffix-stripping now
-  // would be speculative given no such config exists yet.
-  it.todo('query-suffixed specifiers are not currently handled')
 })

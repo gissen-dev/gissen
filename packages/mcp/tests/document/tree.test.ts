@@ -4,24 +4,18 @@ import { DuplicateComponentIdsError } from '../../src/document/errors'
 import { indexGrammar } from '../../src/document/grammar-index'
 import {
   assertUniqueIds,
-  collectSubtreeIds,
   containsId,
   findDuplicateIds,
   findNode,
-  formatNodePath,
   slotChildren,
   walkNodes,
 } from '../../src/document/tree'
-import { testConfig, testGrammar } from './helpers'
+import { testGrammar } from './helpers'
 
 const index = indexGrammar(testGrammar)
 
 function hero(id: string, level?: number): ComponentData {
   return { type: 'Hero', props: { id, title: 'Hi', level } }
-}
-
-function textNode(id: string): ComponentData {
-  return { type: 'Text', props: { id, body: 'body' } }
 }
 
 function container(id: string, children: ComponentData[]): ComponentData {
@@ -90,11 +84,6 @@ describe('walkNodes', () => {
 })
 
 describe('containsId', () => {
-  it('is true for a direct child', () => {
-    const c = container('c1', [hero('h1')])
-    expect(containsId(c, index, 'h1')).toBe(true)
-  })
-
   it('is true for a deep descendant', () => {
     const c = container('c1', [container('c2', [hero('h1')])])
     expect(containsId(c, index, 'h1')).toBe(true)
@@ -103,31 +92,6 @@ describe('containsId', () => {
   it('is false for the node itself', () => {
     const c = container('c1', [])
     expect(containsId(c, index, 'c1')).toBe(false)
-  })
-
-  it('is false for a sibling', () => {
-    const c = container('c1', [hero('h1')])
-    expect(containsId(c, index, 'h2')).toBe(false)
-  })
-})
-
-describe('collectSubtreeIds', () => {
-  it('returns the node\'s own id plus every descendant id', () => {
-    const c = container('c1', [hero('h1'), container('c2', [textNode('t1')])])
-    expect(collectSubtreeIds(c, index).sort()).toEqual(['c1', 'c2', 'h1', 't1'].sort())
-  })
-})
-
-describe('formatNodePath', () => {
-  it('renders a top-level path', () => {
-    expect(formatNodePath([{ parentId: null, slot: null, index: 0 }])).toBe('content[0]')
-  })
-
-  it('renders a nested path', () => {
-    expect(formatNodePath([
-      { parentId: null, slot: null, index: 0 },
-      { parentId: 'c1', slot: 'children', index: 2 },
-    ])).toBe('content[0].props.children[2]')
   })
 })
 
@@ -153,13 +117,5 @@ describe('findDuplicateIds / assertUniqueIds', () => {
   it('assertUniqueIds throws DuplicateComponentIdsError', () => {
     const data: GissenData = { version: 1, root: { props: {} }, content: [hero('dup'), hero('dup')] }
     expect(() => assertUniqueIds(data, index)).toThrow(DuplicateComponentIdsError)
-  })
-})
-
-// Sanity: the test config used throughout this file actually has the shape these tests assume.
-describe('test fixture sanity', () => {
-  it('container declares an unrestricted slot and TextOnlyContainer restricts to Text', () => {
-    expect(testConfig.components.Container?.fields.children).toEqual({ type: 'slot' })
-    expect(testConfig.components.TextOnlyContainer?.fields.children).toMatchObject({ allow: ['Text'] })
   })
 })

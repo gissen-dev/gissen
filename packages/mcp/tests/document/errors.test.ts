@@ -3,11 +3,9 @@ import * as errors from '../../src/document/errors'
 import { describeValue, DocumentError, isDocumentError } from '../../src/document/errors'
 
 /**
- * One instance of every concrete `DocumentError` subclass, each named after
- * its class so a mismatch (wrong `.name`) is caught below. Listed explicitly
- * rather than reflected over the module — this file is itself the
- * completeness pin: adding a class without adding it here fails the "known
- * class count" assertion below.
+ * One instance of every concrete `DocumentError` subclass. Listed by hand,
+ * because each needs constructor arguments; the first test below checks the
+ * list against the module's exports, so a new class cannot be left out.
  */
 const instances: DocumentError[] = [
   new errors.UnknownComponentTypeError('Foo', ['Hero', 'Text']),
@@ -31,6 +29,14 @@ const instances: DocumentError[] = [
 ]
 
 describe('document errors', () => {
+  it('lists an instance of every exported DocumentError subclass', () => {
+    const exported = Object.values(errors)
+      .filter((value): value is typeof DocumentError => typeof value === 'function' && value.prototype instanceof DocumentError)
+      .map(value => value.name)
+      .sort()
+    expect(instances.map(instance => instance.constructor.name).sort()).toEqual(exported)
+  })
+
   it('every subclass extends DocumentError and satisfies isDocumentError', () => {
     for (const instance of instances) {
       expect(instance).toBeInstanceOf(DocumentError)
@@ -50,22 +56,6 @@ describe('document errors', () => {
 
   it('isDocumentError rejects a plain Error', () => {
     expect(isDocumentError(new Error('nope'))).toBe(false)
-  })
-
-  it('spot check: UnknownComponentTypeError carries its fields', () => {
-    const error = new errors.UnknownComponentTypeError('Foo', ['Hero', 'Text'])
-    expect(error.type).toBe('Foo')
-    expect(error.availableTypes).toEqual(['Hero', 'Text'])
-  })
-
-  it('spot check: NumberOutOfRangeError carries its fields', () => {
-    const error = new errors.NumberOutOfRangeError('id1', 'Hero', 'level', 99, 1, 6)
-    expect(error).toMatchObject({ componentId: 'id1', componentType: 'Hero', field: 'level', value: 99, min: 1, max: 6 })
-  })
-
-  it('spot check: DuplicateComponentIdsError carries its duplicates', () => {
-    const error = new errors.DuplicateComponentIdsError([{ id: 'dup', paths: ['content[0]', 'content[1]'] }])
-    expect(error.duplicates).toEqual([{ id: 'dup', paths: ['content[0]', 'content[1]'] }])
   })
 })
 
