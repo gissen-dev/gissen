@@ -18,12 +18,10 @@
   ],
   "scripts": {
     "build": "tsup",
-    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^20.19.41",
-    "tsup": "^8.5.1",
-    "vitest": "^4.1.8"
+    "tsup": "^8.5.1"
   }
 }
