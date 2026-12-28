@@ -18,7 +18,7 @@ Open the URL Vite prints, then connect an MCP client to the same project (below)
 
 Both views read [`page.json`](./page.json), the plain JSON a real app would keep in its database. `src/page-store.ts` imports it and accepts its own Hot Module Replacement update, so when the file changes, Vite re-runs that one module and the new page replaces the old one in place. The browser does not reload.
 
-The editor does not write back to `page.json`. Changes made on the canvas live in memory only. When the file changes, the editor switches to the new version and starts a fresh undo history.
+Edits you make on the canvas show on the rendered page too, but they live in memory only: the editor does not write back to `page.json`, and a reload brings the file's version back. When the file changes, both views switch to the new version, replacing your unsaved edits, and the editor starts a fresh undo history.
 
 gissen-mcp only ever writes a valid page. If you edit `page.json` by hand and the result does not match the config, or is not valid JSON at all, the page keeps showing the last valid version and the problem is reported in the browser console or the terminal. Fix the file and the page picks it up.
 

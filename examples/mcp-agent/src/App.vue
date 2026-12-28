@@ -22,10 +22,11 @@ const syncView = (): void => {
 onMounted(() => window.addEventListener('hashchange', syncView))
 onBeforeUnmount(() => window.removeEventListener('hashchange', syncView))
 
-// The editor works on a copy: its changes stay in memory and are never written
-// back to page.json. When the agent rewrites the file, the copy is replaced,
-// so the editor shows the agent's version too (and starts a fresh undo
-// history, as the editor does for any document swapped in from outside).
+// Both views show one in-memory copy of page.json. Edits made in the editor
+// stay in that copy, so the rendered view shows them too, and they are never
+// written back to the file. When the agent rewrites the file, the copy is
+// replaced: both views show the agent's version, and the editor starts a
+// fresh undo history, as it does for any document swapped in from outside.
 const editorData = ref<GissenData>(structuredClone(toRaw(data.value)))
 watch(data, (next) => {
   editorData.value = structuredClone(toRaw(next))
@@ -40,7 +41,7 @@ watch(data, (next) => {
     </nav>
     <div class="app-page">
       <GissenEditor v-if="view === 'editor'" v-model:data="editorData" :config="config" style="height: 100%;" />
-      <GissenRender v-else :config="config" :data="data" />
+      <GissenRender v-else :config="config" :data="editorData" />
     </div>
   </div>
 </template>
