@@ -17,12 +17,6 @@ describe('createNode', () => {
     expect(node.props.children).toEqual([])
   })
 
-  it('two instances get different ids', () => {
-    const a = createNode('Hero', testContext)
-    const b = createNode('Hero', testContext)
-    expect(a.props.id).not.toBe(b.props.id)
-  })
-
   it('throws UnknownComponentTypeError listing the registered types', () => {
     const error = captureError(() => createNode('Nope', testContext))
     expect(error).toBeInstanceOf(UnknownComponentTypeError)

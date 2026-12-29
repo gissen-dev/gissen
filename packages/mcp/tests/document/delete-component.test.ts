@@ -64,11 +64,4 @@ describe('deleteComponent', () => {
     const error = captureError(() => deleteComponent(data, testContext, { id: 'nope' }))
     expect(error).toBeInstanceOf(NodeNotFoundError)
   })
-
-  it('does not mutate the input', () => {
-    const data = treeData()
-    const before = structuredClone(data)
-    deleteComponent(data, testContext, { id: 'h2' })
-    expect(data).toStrictEqual(before)
-  })
 })

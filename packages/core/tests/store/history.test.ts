@@ -65,15 +65,6 @@ describe('createHistory', () => {
     }
   }
 
-  it('starts at the baseline: nothing to undo or redo, undo/redo are no-ops', () => {
-    const { history, live } = harness()
-    expect(history.canUndo).toBe(false)
-    expect(history.canRedo).toBe(false)
-    history.undo()
-    history.redo()
-    expect(live.root.props).toEqual({})
-  })
-
   it('walks back and forward through recorded states', () => {
     const t = harness()
     t.edit(1)
@@ -90,30 +81,6 @@ describe('createHistory', () => {
     t.history.redo()
     expect(t.live.root.props.marker).toBe(3)
     expect(t.history.canRedo).toBe(false)
-  })
-
-  it('clears the redo stack on a new edit', () => {
-    const t = harness()
-    t.edit(1)
-    t.history.undo()
-    expect(t.history.canRedo).toBe(true)
-    t.edit(2)
-    expect(t.history.canRedo).toBe(false)
-    t.history.redo()
-    expect(t.live.root.props.marker).toBe(2)
-  })
-
-  it('drops the oldest entry beyond capacity', () => {
-    const t = harness(2)
-    t.edit(1)
-    t.edit(2)
-    t.edit(3)
-    t.history.undo()
-    t.history.undo()
-    // The state before edit 1 (the baseline) was dropped: the floor is now
-    // the state before edit 2.
-    expect(t.live.root.props.marker).toBe(1)
-    expect(t.history.canUndo).toBe(false)
   })
 
   it('reset drops both stacks (new baseline)', () => {

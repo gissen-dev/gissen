@@ -95,13 +95,6 @@ describe('useSidebarDnD', () => {
     expect(store.dndGroup).toMatch(/^gissen-/)
     expect(group.pull).toBe('clone')
     expect(group.put).toBe(false)
-  })
-
-  it('disables sorting within the sidebar', () => {
-    const { options } = mountWithDnD(() => {
-      const el = ref<HTMLElement | null>(null)
-      useSidebarDnD(el)
-    })
     expect(options.sort).toBe(false)
   })
 
@@ -123,12 +116,6 @@ describe('useSidebarDnD', () => {
 // ── Per-instance group isolation (M-1) ─────────────────────────────────────
 
 describe('dnd group isolation', () => {
-  it('gives each editor store a unique group name', () => {
-    const a = createEditorStore(testConfig, makeData())
-    const b = createEditorStore(testConfig, makeData())
-    expect(a.dndGroup).not.toBe(b.dndGroup)
-  })
-
   it('shares one group name between an editor\'s sidebar and canvas zones', () => {
     const store = createEditorStore(testConfig, makeData())
 

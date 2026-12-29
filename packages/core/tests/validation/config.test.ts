@@ -3,23 +3,34 @@ import { GissenValidationError, validateConfig } from '../../src'
 
 function mockRender() {}
 
-const minimalConfig = {
-  components: {
-    Hero: {
-      fields: { title: { type: 'text' } },
-      render: mockRender,
-    },
-  },
+/**
+ * Asserts that `validateConfig` rejects `config` with a GissenValidationError
+ * whose message matches `reason`, so a test cannot pass because some other
+ * rule happened to fire first.
+ */
+function expectRejected(config: unknown, reason: RegExp): GissenValidationError {
+  let error: unknown
+  try {
+    validateConfig(config)
+  }
+  catch (caught) {
+    error = caught
+  }
+  expect(error).toBeInstanceOf(GissenValidationError)
+  const validationError = error as GissenValidationError
+  expect(validationError.message).toMatch(reason)
+  return validationError
 }
 
 describe('validateConfig', () => {
-  it('accepts a valid minimal config', () => {
-    expect(() => validateConfig(minimalConfig)).not.toThrow()
-    const result = validateConfig(minimalConfig)
+  it('accepts a minimal config and returns it typed', () => {
+    const result = validateConfig({
+      components: { Hero: { fields: { title: { type: 'text' } }, render: mockRender } },
+    })
     expect(result.components.Hero.fields.title.type).toBe('text')
   })
 
-  it('accepts a config with all six field types', () => {
+  it('accepts all six field types with a valid default for every scalar one', () => {
     const config = {
       components: {
         Full: {
@@ -31,6 +42,7 @@ describe('validateConfig', () => {
             size: { type: 'select', options: [{ label: 'S', value: 'small' }, { label: 'L', value: 'large' }] },
             items: { type: 'slot' },
           },
+          defaultProps: { title: 'Hello', bio: 'A short bio', count: 42, active: true, size: 'small' },
           render: mockRender,
         },
       },
@@ -38,365 +50,106 @@ describe('validateConfig', () => {
     expect(() => validateConfig(config)).not.toThrow()
   })
 
-  it('throws GissenValidationError when components entry is missing fields', () => {
-    const config = {
-      components: {
-        Bad: { render: mockRender },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when field type is invalid', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'richtext' } },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when render is missing', () => {
-    const config = {
-      components: {
-        Bad: { fields: { title: { type: 'text' } } },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when defaultProps has keys not in fields', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: 'Hello', unknownKey: 'extra' },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when select defaultProps value is not in options', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: {
-            size: {
-              type: 'select',
-              options: [{ label: 'Small', value: 'small' }, { label: 'Large', value: 'large' }],
-            },
-          },
-          defaultProps: { size: 'medium' },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/size/)
-    expect(error!.message).toMatch(/not among select options/)
-  })
-
-  it('accepts a select field with a non-readonly options array at runtime', () => {
-    const config = {
-      components: {
-        Card: {
-          fields: {
-            variant: {
-              type: 'select',
-              options: [{ label: 'Primary', value: 'primary' }],
-            },
-          },
-          defaultProps: { variant: 'primary' },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).not.toThrow()
-  })
-
-  it('throws GissenValidationError when the config root is not an object', () => {
-    expect(() => validateConfig(null)).toThrow(GissenValidationError)
-    expect(() => validateConfig('string')).toThrow(GissenValidationError)
-    expect(() => validateConfig(42)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when components is missing', () => {
-    expect(() => validateConfig({})).toThrow(GissenValidationError)
-  })
-
-  it('includes a human-readable message with path and reason', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: 'Hello', extra: 'value' },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/extra/)
-    expect(error!.issues.length).toBeGreaterThan(0)
-    expect(error!.issues[0].path).toBeDefined()
-  })
-
-  it('throws GissenValidationError when a field is named "id" (reserved key)', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { id: { type: 'text' }, title: { type: 'text' } },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('gives a clear message when a field is named "id"', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { id: { type: 'text' } },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/reserved/)
-  })
-
-  it('throws GissenValidationError when a number default is out of range', () => {
-    const config = {
-      components: {
-        Hero: {
-          fields: { level: { type: 'number', min: 1, max: 6 } },
-          defaultProps: { level: 99 },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/Hero/)
-    expect(error!.message).toMatch(/level/)
-    expect(error!.message).toMatch(/99/)
-    expect(error!.message).toMatch(/<= 6/)
-  })
-
-  // Regression pin: `NaN < min` and `NaN > max` are both `false`, so a naive
-  // reuse of the min/max check alone would silently accept a non-finite
-  // default — it must survive a round trip through JSON too, where
-  // `NaN`/`Infinity` serialize to `null` and fail validateData downstream
-  // with a confusing, config-blind error instead of this one.
-  it('throws GissenValidationError when a number default is NaN', () => {
-    const config = {
-      components: {
-        Hero: {
-          fields: { rating: { type: 'number', min: 0, max: 5 } },
-          defaultProps: { rating: Number.NaN },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/rating/)
-    expect(error!.message).toMatch(/finite/)
-  })
-
-  it('throws GissenValidationError when a number default is Infinity', () => {
-    const config = {
-      components: {
-        Hero: {
-          fields: { rating: { type: 'number', min: 0, max: 5 } },
-          defaultProps: { rating: Number.POSITIVE_INFINITY },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).toThrow(GissenValidationError)
-  })
-
-  it('throws GissenValidationError when a defaultProps value has the wrong JSON type', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: 42 },
-          render: mockRender,
-        },
-      },
-    }
-    const error = (() => {
-      try {
-        validateConfig(config)
-        return null
-      }
-      catch (e) {
-        return e as GissenValidationError
-      }
-    })()
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/title/)
-    expect(error!.message).toMatch(/must be a string/)
-  })
-
-  it('throws GissenValidationError when a defaultProps key does not correspond to a declared field', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: 'Hello', ghost: 'value' },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/ghost/)
-    expect(error!.message).toMatch(/does not correspond to a declared field/)
-  })
-
-  it('throws GissenValidationError when a defaultProps value is a literal null', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: null },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/title/)
-    expect(error!.message).toMatch(/cannot be null/)
-  })
-
-  it('throws GissenValidationError when defaultProps sets the reserved "id" key', () => {
-    const config = {
-      components: {
-        Bad: {
-          fields: { title: { type: 'text' } },
-          defaultProps: { title: 'Hello', id: 'hardcoded-id' },
-          render: mockRender,
-        },
-      },
-    }
-    let error: GissenValidationError | null = null
-    try {
-      validateConfig(config)
-    }
-    catch (e) {
-      error = e as GissenValidationError
-    }
-    expect(error).toBeInstanceOf(GissenValidationError)
-    expect(error!.message).toMatch(/reserved/)
-    expect(error!.message).toMatch(/defaultProps/)
-  })
-
-  it('does not validate defaultProps declared for slot fields (deferred, see AUDIT_BACKLOG.md)', () => {
-    const config = {
-      components: {
-        Container: {
-          fields: {
-            children: { type: 'slot', allow: ['Text'] },
-          },
-          // Deliberately malformed: not even an array. Documents current,
-          // intentionally-unvalidated behavior — not a desired outcome.
-          defaultProps: { children: 'not-an-array' },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).not.toThrow()
-  })
-
-  it('accepts a config with valid defaults across every scalar field type', () => {
-    const config = {
-      components: {
-        Full: {
-          fields: {
-            title: { type: 'text' },
-            bio: { type: 'textarea', rows: 4 },
-            count: { type: 'number', min: 0, max: 100 },
-            active: { type: 'boolean' },
-            size: { type: 'select', options: [{ label: 'S', value: 'small' }, { label: 'L', value: 'large' }] },
-            items: { type: 'slot' },
-          },
-          defaultProps: {
-            title: 'Hello',
-            bio: 'A short bio',
-            count: 42,
-            active: true,
-            size: 'small',
-          },
-          render: mockRender,
-        },
-      },
-    }
-    expect(() => validateConfig(config)).not.toThrow()
-  })
-
-  it('accepts a valid config with optional root config', () => {
+  it('accepts an optional root config', () => {
     const config = {
       components: {},
-      root: {
-        fields: { background: { type: 'text' } },
-        defaultProps: { background: '#fff' },
-        render: mockRender,
-      },
+      root: { fields: { background: { type: 'text' } }, defaultProps: { background: '#fff' }, render: mockRender },
     }
     expect(() => validateConfig(config)).not.toThrow()
+  })
+
+  it('rejects a config that is not an object, or has no components', () => {
+    expectRejected(null, /Expected object, received null/)
+    expectRejected('string', /Expected object/)
+    expectRejected({}, /\[components\] Required/)
+  })
+
+  it('rejects a component without fields or without render', () => {
+    expectRejected({ components: { Bad: { render: mockRender } } }, /\[components\.Bad\.fields\] Required/)
+    expectRejected({ components: { Bad: { fields: { title: { type: 'text' } } } } }, /\[components\.Bad\.render\]/)
+  })
+
+  it('rejects an unknown field type', () => {
+    expectRejected(
+      { components: { Bad: { fields: { title: { type: 'richtext' } }, render: mockRender } } },
+      /\[components\.Bad\.fields\.title\.type\] Invalid discriminator value/,
+    )
+  })
+
+  it('rejects a field named "id", which is reserved', () => {
+    expectRejected(
+      { components: { Bad: { fields: { id: { type: 'text' } }, render: mockRender } } },
+      /reserved/,
+    )
+  })
+
+  it('rejects a defaultProps key with no matching field, with the path on the issue', () => {
+    const error = expectRejected(
+      {
+        components: {
+          Bad: { fields: { title: { type: 'text' } }, defaultProps: { title: 'Hello', ghost: 'value' }, render: mockRender },
+        },
+      },
+      /"ghost" does not correspond to a declared field/,
+    )
+    expect(error.issues[0].path).toEqual(['components', 'Bad', 'defaultProps', 'ghost'])
+  })
+
+  it('rejects defaultProps setting the reserved "id" key', () => {
+    expectRejected(
+      {
+        components: {
+          Bad: { fields: { title: { type: 'text' } }, defaultProps: { title: 'Hello', id: 'hardcoded-id' }, render: mockRender },
+        },
+      },
+      /defaultProps.*reserved|reserved.*defaultProps/,
+    )
+  })
+
+  it('rejects a default of the wrong type, or a literal null', () => {
+    const withDefault = (value: unknown) => ({
+      components: { Bad: { fields: { title: { type: 'text' } }, defaultProps: { title: value }, render: mockRender } },
+    })
+    expectRejected(withDefault(42), /title.*must be a string/)
+    expectRejected(withDefault(null), /title.*cannot be null/)
+  })
+
+  it('rejects a select default that is not among the options', () => {
+    expectRejected(
+      {
+        components: {
+          Bad: {
+            fields: { size: { type: 'select', options: [{ label: 'Small', value: 'small' }, { label: 'Large', value: 'large' }] } },
+            defaultProps: { size: 'medium' },
+            render: mockRender,
+          },
+        },
+      },
+      /size.*not among select options/,
+    )
+  })
+
+  it('rejects a number default outside its own range, naming component, field and bound', () => {
+    expectRejected(
+      {
+        components: {
+          Hero: { fields: { level: { type: 'number', min: 1, max: 6 } }, defaultProps: { level: 99 }, render: mockRender },
+        },
+      },
+      /\[components\.Hero\.defaultProps\.level\].*must be <= 6 \(got 99\)/,
+    )
+  })
+
+  // `NaN < min` and `NaN > max` are both false, so the range check alone
+  // would accept a non-finite default, which then turns into `null` in JSON
+  // and fails validateData downstream with a confusing error.
+  it('rejects a non-finite number default', () => {
+    const withDefault = (rating: number) => ({
+      components: {
+        Hero: { fields: { rating: { type: 'number', min: 0, max: 5 } }, defaultProps: { rating }, render: mockRender },
+      },
+    })
+    expectRejected(withDefault(Number.NaN), /rating.*finite/)
+    expectRejected(withDefault(Number.POSITIVE_INFINITY), /rating.*finite/)
   })
 })

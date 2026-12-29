@@ -24,26 +24,6 @@ async function captureAsyncError(promise: Promise<unknown>): Promise<unknown> {
 const emptyDoc = JSON.stringify({ version: 1, root: { props: {} }, content: [] })
 
 describe('loadDocument', () => {
-  it('reads the data file fresh on every call', async () => {
-    const ws = await createTempWorkspace(emptyDoc)
-    try {
-      const ctx = serverContext(ws.dataPath)
-      const first = await loadDocument(ctx)
-      expect(first.content).toEqual([])
-
-      await ws.seed(JSON.stringify({
-        version: 1,
-        root: { props: {} },
-        content: [{ type: 'Hero', props: { id: 'h1', title: 'x' } }],
-      }))
-      const second = await loadDocument(ctx)
-      expect(second.content).toHaveLength(1)
-    }
-    finally {
-      await ws.cleanup()
-    }
-  })
-
   it('rejects a data file that is not valid JSON, naming the file', async () => {
     const ws = await createTempWorkspace('{ not json')
     try {

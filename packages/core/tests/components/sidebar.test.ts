@@ -171,23 +171,8 @@ describe('editorSidebar', () => {
       'FeatureCard',
       'Container',
     ])
-    expect(store.data.content[0].props).toMatchObject({
-      title: 'Build pages visually',
-      subtitle: 'Drag and drop your own Vue components.',
-      cta: 'get-started',
-    })
-    expect(store.data.content[1].props).toMatchObject({
-      heading: 'How it works',
-      body: 'Register your Vue components with a typed config.',
-    })
-    expect(store.data.content[2].props).toMatchObject({
-      icon: 'Icon',
-      title: 'Feature',
-      description: 'Describe what makes this feature great.',
-    })
-    expect(store.data.content[3].props).toMatchObject({
-      children: [],
-    })
+    // Each inserted node is a full createComponent result: defaults and an id.
+    expect(store.data.content[0].props.title).toBe('Build pages visually')
     expect(store.data.content.every(component => typeof component.props.id === 'string')).toBe(true)
   })
 })

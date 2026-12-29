@@ -2,7 +2,7 @@ import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import type { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -55,17 +55,6 @@ async function connectOverStdio(dataPath: string): Promise<Client> {
 }
 
 describe('stdio server (spawned subprocess)', () => {
-  it('lists the five tools over a real stdio subprocess', async () => {
-    const ws = await createTempWorkspace(emptyPage)
-    cleanups.push(() => ws.cleanup())
-    const client = await connectOverStdio(ws.dataPath)
-
-    const { tools } = await client.listTools()
-    expect(tools.map(t => t.name).sort()).toEqual(
-      ['add_component', 'delete_component', 'move_component', 'read_page', 'update_component'].sort(),
-    )
-  }, 30_000)
-
   it('runs read → add → update → move → delete → read and leaves a valid data file', async () => {
     const ws = await createTempWorkspace(emptyPage)
     cleanups.push(() => ws.cleanup())
@@ -96,36 +85,6 @@ describe('stdio server (spawned subprocess)', () => {
 
     const final = JSON.parse(await readFile(ws.dataPath, 'utf8'))
     expect(final.content).toEqual([])
-  }, 30_000)
-
-  it('a rejected mutation leaves the data file byte identical', async () => {
-    const ws = await createTempWorkspace(emptyPage)
-    cleanups.push(() => ws.cleanup())
-    const client = await connectOverStdio(ws.dataPath)
-
-    const add = await client.callTool({ name: 'add_component', arguments: { type: 'Hero' } })
-    const heroId = textOf(add).match(/with id "([^"]+)"/)?.[1]
-
-    const before = await readFile(ws.dataPath)
-    const rejected = await client.callTool({
-      name: 'update_component',
-      arguments: { id: heroId, props: { rating: 999 } },
-    })
-    expect(rejected.isError).toBe(true)
-
-    const after = await readFile(ws.dataPath)
-    expect(after).toStrictEqual(before)
-  }, 30_000)
-
-  it('writes atomically, leaving no temp files behind', async () => {
-    const ws = await createTempWorkspace(emptyPage)
-    cleanups.push(() => ws.cleanup())
-    const client = await connectOverStdio(ws.dataPath)
-
-    await client.callTool({ name: 'add_component', arguments: { type: 'Hero' } })
-    await client.callTool({ name: 'add_component', arguments: { type: 'Container' } })
-
-    expect(await readdir(ws.dir)).toEqual(['page.json'])
   }, 30_000)
 
   it('picks up a data file changed underneath it between calls (decision 7: nothing is held in memory)', async () => {

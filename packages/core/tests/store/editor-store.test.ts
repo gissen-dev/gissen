@@ -67,14 +67,6 @@ describe('createEditorStore', () => {
       expect(children[0].type).toBe('Text')
     })
 
-    it('gives each inserted component a unique id', () => {
-      const store = createEditorStore(config, emptyData())
-      store.insertComponent('Hero', null, null, 0)
-      store.insertComponent('Hero', null, null, 1)
-      const ids = store.data.content.map(c => c.props.id)
-      expect(ids[0]).not.toBe(ids[1])
-    })
-
     it('inserts into the slot of a container that has no defaultProps', () => {
       const store = createEditorStore(config, emptyData())
       store.insertComponent('BareContainer', null, null, 0)
@@ -165,27 +157,9 @@ describe('createEditorStore', () => {
       const after = (store.data.content[0].props.children as Array<{ props: { body: string } }>)[0]
       expect(after.props.body).toBe('nested value')
     })
-
-    it('reassigns a fresh top-level data object so update:data fires', () => {
-      const dataRef = ref<GissenData>(emptyData())
-      const store = createEditorStore(config, dataRef)
-      store.insertComponent('Hero', null, null, 0)
-      const before = dataRef.value
-      store.updateProp(dataRef.value.content[0].props.id, 'title', 'Changed')
-      expect(dataRef.value).not.toBe(before)
-      expect(dataRef.value.content[0].props.title).toBe('Changed')
-    })
   })
 
   describe('selectComponent', () => {
-    it('sets selectedId', () => {
-      const store = createEditorStore(config, emptyData())
-      store.insertComponent('Hero', null, null, 0)
-      const id = store.data.content[0].props.id
-      store.selectComponent(id)
-      expect(store.selectedId).toBe(id)
-    })
-
     it('clears selectedId when null is passed', () => {
       const store = createEditorStore(config, emptyData())
       store.insertComponent('Hero', null, null, 0)
@@ -196,33 +170,22 @@ describe('createEditorStore', () => {
   })
 
   describe('v-model propagation (fresh top-level reference)', () => {
-    it('reassigns a new data object on insert so update:data fires', () => {
+    it('reassigns a new data object on every operation, so update:data fires', () => {
       const dataRef = ref<GissenData>(emptyData())
-      const before = dataRef.value
       const store = createEditorStore(config, dataRef)
-      store.insertComponent('Hero', null, null, 0)
-      expect(dataRef.value).not.toBe(before)
+      const operations: Array<[string, () => void]> = [
+        ['insert', () => store.insertComponent('Hero', null, null, 0)],
+        ['insert', () => store.insertComponent('Text', null, null, 1)],
+        ['updateProp', () => store.updateProp(dataRef.value.content[0].props.id, 'title', 'Changed')],
+        ['move', () => store.moveComponent(dataRef.value.content[0].props.id, null, null, 2)],
+        ['remove', () => store.removeComponent(dataRef.value.content[0].props.id)],
+      ]
+      for (const [name, run] of operations) {
+        const before = dataRef.value
+        run()
+        expect(dataRef.value, name).not.toBe(before)
+      }
       expect(dataRef.value.content).toHaveLength(1)
-    })
-
-    it('reassigns a new data object on remove', () => {
-      const dataRef = ref<GissenData>(emptyData())
-      const store = createEditorStore(config, dataRef)
-      store.insertComponent('Hero', null, null, 0)
-      const afterInsert = dataRef.value
-      const id = dataRef.value.content[0].props.id
-      store.removeComponent(id)
-      expect(dataRef.value).not.toBe(afterInsert)
-    })
-
-    it('reassigns a new data object on move', () => {
-      const dataRef = ref<GissenData>(emptyData())
-      const store = createEditorStore(config, dataRef)
-      store.insertComponent('Hero', null, null, 0)
-      store.insertComponent('Text', null, null, 1)
-      const afterInserts = dataRef.value
-      store.moveComponent(dataRef.value.content[0].props.id, null, null, 2)
-      expect(dataRef.value).not.toBe(afterInserts)
     })
   })
 

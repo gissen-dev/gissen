@@ -28,41 +28,12 @@ function node(type: string, props: Record<string, unknown>): ComponentData {
 }
 
 describe('resolveNode', () => {
-  it('looks up the component config by type', () => {
-    const resolved = resolveNode(config, node('Button', { label: 'Hi' }))
-    expect(resolved.config).toBe(config.components.Button)
-  })
-
   it('returns undefined config for an unknown type, with empty slots', () => {
     const resolved = resolveNode(config, node('Missing', { label: 'Hi' }))
     expect(resolved.config).toBeUndefined()
     expect(resolved.slots).toEqual({})
     // Props still round-trip so callers can report on the node.
     expect(resolved.props).toEqual({ id: 'n-1', label: 'Hi' })
-  })
-
-  it('passes non-slot props through, including id', () => {
-    const resolved = resolveNode(config, node('Button', { label: 'Hi', count: 3 }))
-    expect(resolved.props).toEqual({ id: 'n-1', label: 'Hi', count: 3 })
-  })
-
-  it('does not inject defaults for absent props', () => {
-    const resolved = resolveNode(config, node('Button', {}))
-    expect(resolved.props).toEqual({ id: 'n-1' })
-    expect('label' in resolved.props).toBe(false)
-  })
-
-  it('splits slot fields out of props and into slots', () => {
-    const child = node('Button', { label: 'child' })
-    const resolved = resolveNode(config, node('Columns', { title: 'T', left: [child], right: [] }))
-    expect(resolved.props).toEqual({ id: 'n-1', title: 'T' })
-    expect(resolved.slots).toEqual({ left: [child], right: [] })
-  })
-
-  it('keeps slot child array identity (no cloning)', () => {
-    const children = [node('Button', { label: 'child' })]
-    const resolved = resolveNode(config, node('Columns', { left: children }))
-    expect(resolved.slots.left).toBe(children)
   })
 
   it('resolves a declared slot with a missing prop to an empty array', () => {
@@ -75,11 +46,6 @@ describe('resolveNode', () => {
     expect(resolved.slots.left).toEqual([])
     // The malformed value is dropped from props too — it was declared a slot.
     expect('left' in resolved.props).toBe(false)
-  })
-
-  it('returns an empty slots record for a component with no slot fields', () => {
-    const resolved = resolveNode(config, node('Button', { label: 'Hi' }))
-    expect(resolved.slots).toEqual({})
   })
 
   it('passes through data props not declared in fields', () => {

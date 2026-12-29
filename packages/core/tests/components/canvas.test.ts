@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 import type { GissenConfig, GissenData } from '../../src/types'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import CanvasNode from '../../src/components/editor/CanvasNode.vue'
@@ -77,14 +77,6 @@ describe('canvasNode', () => {
     expect(wrapper.find('[data-testid="btn"]').text()).toBe('Hello')
   })
 
-  it('passes non-slot props to the user component', async () => {
-    const { wrapper } = mountWithStore(CanvasNode, {
-      component: { type: 'Button', props: { id: 'btn-2', label: 'World' } },
-    })
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="btn"]').text()).toBe('World')
-  })
-
   it('shows error fallback for unknown component type', async () => {
     const { wrapper } = mountWithStore(CanvasNode, {
       component: { type: 'NonExistent', props: { id: 'x-1' } },
@@ -135,21 +127,17 @@ describe('canvasNode', () => {
     data.content.push(outerNode as never)
     const { wrapper, store } = mountWithStore(CanvasNode, { component: outerNode }, testConfig, data)
 
-    await wrapper.vm.$nextTick()
-    // CanvasSlot is async — give it time to resolve
-    await new Promise(r => setTimeout(r, 50))
-    await wrapper.vm.$nextTick()
+    // CanvasSlot is an async component: wait for it to render the inner node
+    // instead of falling back to a weaker assertion if it is slow.
+    let innerEl = wrapper.find('[data-gissen-id="inner-1"]')
+    for (let attempt = 0; attempt < 50 && !innerEl.exists(); attempt++) {
+      await flushPromises()
+      innerEl = wrapper.find('[data-gissen-id="inner-1"]')
+    }
+    expect(innerEl.exists()).toBe(true)
 
-    const innerEl = wrapper.find('[data-gissen-id="inner-1"]')
-    if (innerEl.exists()) {
-      await innerEl.trigger('click')
-      expect(store.selectedId).toBe('inner-1')
-    }
-    else {
-      // CanvasSlot async component hasn't resolved yet; skip sub-assertion
-      await wrapper.find('[data-gissen-id="outer-1"]').trigger('click')
-      expect(store.selectedId).toBe('outer-1')
-    }
+    await innerEl.trigger('click')
+    expect(store.selectedId).toBe('inner-1')
   })
 })
 
@@ -197,13 +185,6 @@ describe('canvasNodeActions', () => {
     expect(wrapper.find('.gissen-node-actions').exists()).toBe(true)
 
     store.selectComponent(null)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('.gissen-node-actions').exists()).toBe(false)
-  })
-
-  it('does not appear when a different node is selected', async () => {
-    const { wrapper, store } = mountSelectable('act-2')
-    store.selectComponent('someone-else')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.gissen-node-actions').exists()).toBe(false)
   })

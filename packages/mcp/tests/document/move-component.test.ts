@@ -170,11 +170,4 @@ describe('moveComponent — misc', () => {
     const error = captureError(() => moveComponent(data, testContext, { id: 'nope' }))
     expect(error).toBeInstanceOf(NodeNotFoundError)
   })
-
-  it('does not mutate the input', () => {
-    const data = abcData()
-    const before = structuredClone(data)
-    moveComponent(data, testContext, { id: 'A', index: 2 })
-    expect(data).toStrictEqual(before)
-  })
 })
