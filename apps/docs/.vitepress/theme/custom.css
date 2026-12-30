@@ -1,14 +1,21 @@
-/* Accent color only. Matches the editor's default --gissen-accent. */
+/* Accent color only, from the logo's pink. The logo's own #F0368C is too
+   light for body text on white (3.7:1), so links and buttons use a darker
+   shade of the same hue that passes WCAG AA (5.3:1, also with white text on
+   it). In dark mode the logo's #FF5BA6 is readable as it is (6:1); buttons
+   keep the darker shade so their white text stays readable. The large hero
+   name uses the logo colors exactly: large text needs only 3:1. */
 :root {
-  --vp-c-brand-1: #4f46e5;
-  --vp-c-brand-2: #4338ca;
-  --vp-c-brand-3: #4f46e5;
-  --vp-c-brand-soft: rgba(79, 70, 229, 0.14);
+  --vp-c-brand-1: #d11069;
+  --vp-c-brand-2: #b40d5b;
+  --vp-c-brand-3: #d11069;
+  --vp-c-brand-soft: rgba(240, 54, 140, 0.14);
+  --vp-home-hero-name-color: #f0368c;
 }
 
 .dark {
-  --vp-c-brand-1: #818cf8;
-  --vp-c-brand-2: #a5b4fc;
-  --vp-c-brand-3: #6366f1;
-  --vp-c-brand-soft: rgba(129, 140, 248, 0.16);
+  --vp-c-brand-1: #ff5ba6;
+  --vp-c-brand-2: #f684b8;
+  --vp-c-brand-3: #d11069;
+  --vp-c-brand-soft: rgba(255, 91, 166, 0.16);
+  --vp-home-hero-name-color: #ff5ba6;
 }
