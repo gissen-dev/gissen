@@ -9,7 +9,7 @@ The site has two places for a short clip. Each shows a fallback until its files 
 
 ## What to record
 
-**editor**: editing by hand, on the current UI. Drag a component in, nest one inside another, change a prop, undo, switch the viewport. The [playground](https://gissen.dev/playground) is a good place to record, because anyone can reproduce it.
+**editor**: editing by hand, on the current UI. Drag a component in, nest one inside another, change a prop, undo, switch the viewport. The playground is a good place to record, because anyone can reproduce it: `pnpm --filter gissen-docs dev`, then open `/playground`.
 
 **agent**: an AI client (Claude Desktop or Cursor) editing a page through `gissen-mcp`, with the running app next to it updating as the agent works. [examples/mcp-agent](../../examples/mcp-agent) is set up for exactly this.
 
@@ -20,11 +20,12 @@ The site has two places for a short clip. Each shows a fallback until its files 
 | Length | 20 to 30 seconds, loops cleanly |
 | Audio | None. The site plays it muted |
 | Size | At most 1280 px wide. Crop to the part that matters |
-| Formats | `<kind>.mp4` (H.264, yuv420p, faststart) and `<kind>.webm` (VP9) |
+| Frame rate | 30 fps. The encoder caps it |
+| Format | `<kind>.mp4` (H.264, yuv420p, faststart). Every current browser plays it |
 | Poster | `<kind>-poster.jpg`, one frame that reads well on its own |
 | Weight | At most 3 MB per file. They are committed to git |
 
-Files go in `apps/docs/public/demo/`. The encoder makes all three from one recording:
+Files go in `apps/docs/public/demo/`. The encoder makes both from one recording:
 
 ```sh
 bash scripts/demo-video/encode.sh ~/Desktop/recording.mov editor
