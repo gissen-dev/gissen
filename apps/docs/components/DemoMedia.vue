@@ -40,8 +40,8 @@ onMounted(() => {
       <img
         :src="withBase('/demo/editor-screenshot.png')"
         alt="The Gissen editor with a sidebar of components, a canvas showing a page, and a properties panel. Open the playground to try it."
-        width="1168"
-        height="642"
+        width="1166"
+        height="640"
         loading="lazy"
       >
     </a>
