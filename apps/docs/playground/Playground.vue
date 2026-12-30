@@ -152,10 +152,7 @@ function onTabKeydown(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-/* The editor's own theming variables, set on an ancestor as the Editor guide
-   describes, so the editor matches the site's accent. Out of the box the
-   editor is indigo. #d11069 on #fdeaf3 is 4.6:1, readable as text, like the
-   default pair. */
+/* Matches the editor to the site accent. Its default is indigo. */
 .playground {
   --gissen-accent: #d11069;
   --gissen-accent-light: #fdeaf3;

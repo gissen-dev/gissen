@@ -30,8 +30,7 @@ function demoVideo(kind: 'editor' | 'agent'): DemoVideo | undefined {
 const themeConfig: DefaultTheme.Config & { demoVideos: Record<'editor' | 'agent', DemoVideo | undefined> } = {
   search: { provider: 'local' },
 
-  // The logo already contains the wordmark (set in Outfit and converted to
-  // outlines), so the text title next to it is turned off.
+  // The logo already contains the wordmark.
   logo: { light: '/logo.svg', dark: '/logo-dark.svg', alt: 'Gissen' },
   siteTitle: false,
 
@@ -97,8 +96,6 @@ const themeConfig: DefaultTheme.Config & { demoVideos: Record<'editor' | 'agent'
 export default defineConfig({
   title: 'Gissen',
   description: `The headless visual editor for Vue. Status: ${status.label}.`,
-  // favicon.svg follows the system light or dark theme on its own; the .ico
-  // is the fallback for browsers without SVG icons.
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],

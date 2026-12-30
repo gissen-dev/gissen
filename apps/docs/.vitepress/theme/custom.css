@@ -1,9 +1,5 @@
-/* Accent color only, from the logo's pink. The logo's own #F0368C is too
-   light for body text on white (3.7:1), so links and buttons use a darker
-   shade of the same hue that passes WCAG AA (5.3:1, also with white text on
-   it). In dark mode the logo's #FF5BA6 is readable as it is (6:1); buttons
-   keep the darker shade so their white text stays readable. The large hero
-   name uses the logo colors exactly: large text needs only 3:1. */
+/* Accent only. Links and buttons use a darker shade of the logo pink,
+   because the logo's own color is too light for text. */
 :root {
   --vp-c-brand-1: #d11069;
   --vp-c-brand-2: #b40d5b;
