@@ -151,11 +151,17 @@ function onTabKeydown(event: KeyboardEvent): void {
   </div>
 </template>
 
-<style scoped>
-/* Matches the editor to the site accent. Its default is indigo. */
-.playground {
+<style>
+/* Matches the editor to the site accent; its default is indigo. On :root
+   because select menus render in a portal in body, outside .playground. */
+:root {
   --gissen-accent: #d11069;
   --gissen-accent-light: #fdeaf3;
+}
+</style>
+
+<style scoped>
+.playground {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px 16px 48px;

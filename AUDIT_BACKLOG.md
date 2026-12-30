@@ -261,6 +261,19 @@ enforces. Only the server-version entry was fixed in this phase.
   `--gissen-text-faint`, `--gissen-node-outline`, `--gissen-danger`,
   `--gissen-danger-light` and `--gissen-radius`. _Status: open. Labels:
   pre-beta._
+- **Theme variables set on an ancestor miss the editor's portals.** The select
+  field's menu (Reka's `SelectPortal`) renders in `body`, outside the editor,
+  so `--gissen-*` variables set on an ancestor do not reach it. Only `:root`
+  themes the whole editor. Setting them on an ancestor is a real scenario: two
+  editors with different themes on one page, or a dark theme through a class on
+  the host's container. Found in Phase 8 when the playground set the accent on
+  its wrapper and the select menu stayed indigo; the docs state the limitation
+  and the playground sets the variables on `:root`. Rendering the portal inside
+  the editor is not the fix: portals go to `body` so the host's
+  `overflow: hidden` and `z-index` cannot clip them. The fix is a portal
+  container at the editor's root that inherits the theme variables but is not
+  clipped. How to do that with Reka's `to` is decided in the hardening brief,
+  in the same batch as the split above. _Status: open. Labels: pre-beta._
 - **`CONTRIBUTING.md` named the docs package `docs`.** The package is
   `gissen-docs`, so `pnpm --filter docs dev` matched nothing. _Fixed in the
   Phase 8 documentation pass._
