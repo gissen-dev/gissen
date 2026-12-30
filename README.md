@@ -1,6 +1,6 @@
-# Gissen
-
-> A headless visual editor for Vue.
+<p align="center">
+  <img src=".github/assets/banner.png" alt="Gissen: headless visual editor for Vue" width="640">
+</p>
 
 Gissen is in alpha. APIs can change between releases. Do not use it in production.
 
