@@ -311,7 +311,7 @@ Entry points: `gissen`, `gissen/render`
 
 ## CSS custom properties
 
-Set these on `:root`, or on any ancestor of the editor, after importing `gissen/style.css`. See [The editor](../guides/editor#theming).
+Set these after importing `gissen/style.css`. On `:root` they apply everywhere. On an ancestor of the editor they apply to the editor itself, but not to select menus and popovers, because those render in a portal in `body`. See [The editor](../guides/editor#theming).
 
 | Variable | Default | Used for |
 |---|---|---|
