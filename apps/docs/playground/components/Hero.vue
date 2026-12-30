@@ -24,7 +24,7 @@ defineProps<{
   font-family: system-ui, sans-serif;
   text-align: center;
 }
-.hero--light { background: #eef2ff; color: #1e293b; }
+.hero--light { background: #fdf0f6; color: #1e293b; }
 .hero--dark { background: #1e293b; color: #f8fafc; }
 .hero__title { margin: 0 0 8px; font-size: 1.75rem; line-height: 1.2; }
 .hero__subtitle { margin: 0; opacity: 0.85; }
