@@ -6,25 +6,25 @@ import { defineConfig } from 'vitepress'
 import { status } from './status'
 
 interface DemoVideo {
-  mp4?: string
-  webm?: string
+  mp4: string
   poster?: string
 }
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url))
 
 /**
- * A demo clip counts as present when its files exist under public/demo/.
- * Which formats exist is decided here, at build time, so dropping new files
- * in (scripts/demo-video/README.md) changes the site without a code change.
+ * A demo clip counts as present when its mp4 exists under public/demo/,
+ * checked at build time, so dropping the files in
+ * (scripts/demo-video/README.md) changes the site without a code change.
  */
 function demoVideo(kind: 'editor' | 'agent'): DemoVideo | undefined {
-  const found: DemoVideo = {}
-  for (const [key, file] of [['mp4', `${kind}.mp4`], ['webm', `${kind}.webm`], ['poster', `${kind}-poster.jpg`]] as const) {
-    if (existsSync(`${publicDir}demo/${file}`))
-      found[key] = `/demo/${file}`
+  if (!existsSync(`${publicDir}demo/${kind}.mp4`))
+    return undefined
+  const poster = `${kind}-poster.jpg`
+  return {
+    mp4: `/demo/${kind}.mp4`,
+    poster: existsSync(`${publicDir}demo/${poster}`) ? `/demo/${poster}` : undefined,
   }
-  return found.mp4 || found.webm ? found : undefined
 }
 
 const themeConfig: DefaultTheme.Config & { demoVideos: Record<'editor' | 'agent', DemoVideo | undefined> } = {

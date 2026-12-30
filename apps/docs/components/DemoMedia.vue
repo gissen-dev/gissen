@@ -13,17 +13,23 @@ const props = defineProps<{
 const { theme } = useData()
 const media = theme.value.demoVideos?.[props.kind]
 
+const video = ref<HTMLVideoElement | null>(null)
 const reducedMotion = ref(false)
+// Started here, not with an autoplay attribute: the attribute is in the
+// server-rendered HTML before reduced motion can be checked, and after
+// hydration the browser does not start the video anyway.
 onMounted(() => {
   reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!reducedMotion.value)
+    video.value?.play().catch(() => {})
 })
 </script>
 
 <template>
   <figure v-if="media" class="demo-media">
-    <!-- Muted so autoplay is allowed; with reduced motion it waits for a click instead. -->
+    <!-- Muted so it may start without a click; with reduced motion it waits for one. -->
     <video
-      :autoplay="!reducedMotion"
+      ref="video"
       :controls="reducedMotion"
       muted
       loop
@@ -31,8 +37,7 @@ onMounted(() => {
       preload="metadata"
       :poster="media.poster ? withBase(media.poster) : undefined"
     >
-      <source v-if="media.webm" :src="withBase(media.webm)" type="video/webm">
-      <source v-if="media.mp4" :src="withBase(media.mp4)" type="video/mp4">
+      <source :src="withBase(media.mp4)" type="video/mp4">
     </video>
   </figure>
   <figure v-else-if="kind === 'editor'" class="demo-media">
